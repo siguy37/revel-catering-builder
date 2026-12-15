@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revel Catering Builder</title>
+<meta name="claude:search" content="A catering order builder for buffet-style service. Pick a guest count, choose build-a-bowl, burrito, salad or açaí bars and their ingredients, add sides, desserts and drinks, and a top-down drawing of the buffet tables builds itself with every pan placed. Bright menu-board styling with a live estimate and a quote request to copy and send.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&family=Oswald:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday-business: friendly, quick, Revel menu-board energy (matches Team Orders + Build Your Macros)
+   IDEA the banquet captain's table diagram: 8-ft tables seen from above, every hotel pan placed and labeled
+   PICTURE a live top-down buffet line that grows pan by pan as you choose sizes and ingredients
+   COLOUR white ground, ink #231f20, Revel blue #53bdd7, lime #c1c836, pink #ed1373 accent
+   TYPE Montserrat 800 banner, Oswald steps and labels, Barlow body */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16181a);--ink:light-dark(#231f20,#f2f0ea);--mut:light-dark(#5a5a5a,#b9b6ae);--line:light-dark(#cfe9f0,#2c3a3f);--zebra:light-dark(#eef8fb,#1c2427);--card:light-dark(#ffffff,#1e2124);--paper:light-dark(#fffdf6,#202326);--cloth:light-dark(#e4f4f8,#22343a);--steel:light-dark(#8b9399,#5d666c);--blue:#53bdd7;--lime:#c1c836;--pink:#ed1373;--pinkt:light-dark(#c80f61,#ff5aa3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.gut{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.mut{color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{position:relative;overflow:hidden;padding-top:26px}
+.top .corner{position:absolute;top:0;left:0;width:120px;height:150px;pointer-events:none}
+.top .tri{position:absolute;top:40px;right:0;width:44px;height:100px;pointer-events:none}
+.head{max-width:1240px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-left:clamp(0px,6vw,70px)}
+.kick{font-family:Oswald,sans-serif;font-weight:700;font-size:15px;letter-spacing:.16em;color:var(--pinkt)}
+.banner{display:inline-block;background:var(--blue);clip-path:polygon(0 0,100% 0,96% 100%,0 100%);padding:8px 44px 8px 14px;margin-top:6px}
+.banner h1{font-family:Montserrat,sans-serif;font-weight:800;font-size:clamp(24px,4vw,40px);letter-spacing:.1em;line-height:1.1;color:#231f20}
+.logo{width:clamp(130px,18vw,190px);height:auto}.logo.w{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .logo.b{display:none}:root:not([data-theme=light]) .logo.w{display:block}}
+:root[data-theme=dark] .logo.b{display:none}:root[data-theme=dark] .logo.w{display:block}
+.band{max-width:1240px;margin:18px auto 0;background:var(--lime);color:#231f20;clip-path:polygon(0 0,100% 0,99% 100%,1% 100%);padding:10px 26px;display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;font-weight:600}
+</style>
+<header class="top gut">
+<svg class="corner" viewBox="0 0 120 150" aria-hidden="true"><polygon points="0,0 46,0 0,58" fill="#f4db14"/><polygon points="70,0 84,0 0,112 0,92" fill="#53bdd7"/></svg>
+<svg class="tri" viewBox="0 0 44 100" aria-hidden="true"><polygon points="44,0 44,100 0,26" fill="#ed1373"/></svg>
+<div class="head">
+<div><div class="kick">REVEL KITCHEN CATERING</div><div class="banner"><h1>BUILD YOUR BUFFET</h1></div></div>
+<img class="logo b" src="logo.png" alt="Revel Kitchen"><img class="logo w" src="logo-white.png" alt="Revel Kitchen">
+</div>
+<div class="band"><span>Pick your size, choose your bars and toppings, and watch your buffet table build.</span><span>We set it up, label every pan, and bring the plates.</span></div>
+</header>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding-top:22px;padding-bottom:40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.viz{order:-1}}
+.step{display:flex;align-items:center;gap:10px;margin:26px 0 10px}.step:first-child{margin-top:0}
+.dot{flex:none;width:38px;height:38px;border-radius:50%;background:var(--pink);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.dot small{font-size:8px;font-weight:700;letter-spacing:.08em}.dot b{font-family:Oswald,sans-serif;font-size:17px}
+.step h2{font-family:Oswald,sans-serif;font-weight:700;font-size:22px;text-transform:uppercase}
+.step span{font-family:Oswald,sans-serif;font-size:14px;color:var(--pinkt);font-weight:600}
+.lb{font-family:Oswald,sans-serif;font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.02em}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button,.chip{min-height:44px;padding:0 14px;border:2px solid var(--ink);background:var(--card);font-weight:700;cursor:pointer}
+.seg button[aria-pressed=true],.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#231f20}
+.seg button small{display:block;font-weight:500;font-size:13px;line-height:1.1}
+.seg.sz button{min-height:58px;text-align:left;flex:1 1 120px}
+.hc{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.hc button{width:44px;height:44px;border:2px solid var(--ink);background:var(--card);font-size:22px;font-weight:700;cursor:pointer}
+.hc input{width:90px;min-height:44px;font-size:20px;font-family:Oswald,sans-serif;text-align:center;border:2px solid var(--ink);background:var(--card)}
+.bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bar{border:2px solid var(--ink);background:var(--card);padding:12px;cursor:pointer;text-align:left;display:grid;gap:2px}
+.bar[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#231f20}
+.bar b{font-family:Oswald,sans-serif;font-size:18px;text-transform:uppercase}
+.bar span{font-size:14px}
+.barw{display:grid}.bar .ct{margin-left:6px;background:var(--pink);color:#fff;padding:0 6px;font-family:Barlow,sans-serif;font-size:14px;font-weight:700;vertical-align:middle}
+.bq{display:flex;align-items:center;justify-content:space-between;gap:8px;border:2px solid var(--blue);border-top:0;padding:4px 8px;font-family:Oswald,sans-serif;font-weight:700}
+.bq button{width:38px;height:34px;border:2px solid var(--ink);background:var(--card);font-size:18px;font-weight:700;cursor:pointer}
+.tabs{display:flex;overflow-x:auto;border-bottom:3px solid var(--blue);scrollbar-width:none}
+.tabs button{flex:1 1 0;min-width:0;min-height:46px;padding:4px var(--tp,16px);border:0;background:none;font-family:Oswald,sans-serif;font-weight:700;font-size:var(--tf,16px);line-height:1.15;text-transform:uppercase;cursor:pointer;overflow-wrap:anywhere}
+.tabs button[aria-selected=true]{background:var(--blue);color:#231f20}
+.opt{margin-top:14px}.opt .lb{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
+.opt .lb em{font-style:normal;font-family:Barlow,sans-serif;text-transform:none;font-weight:600;color:var(--mut);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip .up{font-weight:700;font-size:13px;color:var(--pinkt);margin-left:5px}.chip[aria-pressed=true] .up{color:#231f20}.chip .ct{margin-left:6px;background:var(--pink);color:#fff;padding:0 6px;font-size:13px;font-weight:700}.chip{min-height:40px;padding:0 12px;font-weight:600;font-size:15px}
+.hotc{margin-top:12px;padding:8px 12px;background:var(--zebra);border-left:4px solid var(--pink);font-size:15px}
+.msg{font-weight:600;color:var(--pinkt);min-height:1.5em;margin-top:6px}
+.adds{display:grid;gap:0}
+.add{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px;border-bottom:1px solid var(--line);cursor:pointer;min-height:48px}
+.add:nth-child(even){background:var(--zebra)}
+.add input{width:22px;height:22px;accent-color:var(--pink)}
+.add .p{font-family:Oswald,sans-serif;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+@media(max-width:520px){.grid2{grid-template-columns:minmax(0,1fr)}.bars{grid-template-columns:minmax(0,1fr)}}
+.fld{display:grid;gap:5px}.fld.full{grid-column:1/-1}
+input[type=text],input[type=email],input[type=tel],input[type=date],input[type=time],select,textarea{font-size:16px;min-height:46px;padding:8px 12px;border:2px solid var(--ink);background:var(--card);border-radius:0;width:100%}
+textarea{min-height:80px;resize:vertical}
+.dsp{display:flex;flex-wrap:wrap;gap:0 20px}
+input[type=file]{font-size:15px;min-height:46px;padding:8px;border:2px dashed var(--ink);background:var(--card);width:100%}
+.check{display:flex;align-items:center;gap:10px;font-weight:600;min-height:44px}.check input{width:22px;height:22px;accent-color:var(--pink)}
+.btn{min-height:46px;padding:0 18px;border:2px solid var(--ink);background:var(--card);font-family:Oswald,sans-serif;font-weight:700;font-size:16px;letter-spacing:.04em;cursor:pointer;text-transform:uppercase}
+.btn.pk{background:var(--pink);border-color:var(--pink);color:#fff}.btn.bl{background:var(--blue);border-color:var(--blue);color:#231f20}
+.done{background:var(--lime);color:#231f20;padding:14px 16px;font-weight:600;border:3px solid var(--ink);margin-top:14px;display:grid;gap:10px}
+.done b{font-family:Oswald,sans-serif;font-size:20px}
+.done textarea{min-height:160px;font-size:14px;background:#fff;color:#231f20}
+.dcat{margin-top:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.dhd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.dhd em{font-style:normal;font-family:Barlow,sans-serif;text-transform:none;font-weight:600;color:var(--mut);font-size:14px}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) 80px 46px;gap:8px;margin-top:8px}
+.drow select:disabled{opacity:.5}
+@media(max-width:560px){.drow{grid-template-columns:minmax(0,1fr) 80px 46px}.drow select[data-f=c],.drow select[data-f=id]{grid-column:1/-1}}
+.drow input{min-height:46px;border:2px solid var(--ink);background:var(--card);text-align:center;font-size:18px;font-family:Oswald,sans-serif;width:100%;border-radius:0}
+.dx{min-height:46px;border:2px solid var(--ink);background:var(--card);font-size:22px;font-weight:700;cursor:pointer}
+.dadd{margin-top:8px;min-height:44px;padding:0 14px;border:2px dashed var(--ink);background:none;font-weight:700;cursor:pointer}
+.dadd:hover{border-color:var(--pink);color:var(--pinkt)}
+</style>
+<main class="wrap gut">
+<section aria-label="Build your catering order" id="ctl">
+ <div class="step"><div class="dot"><small>STEP</small><b>1</b></div><h2>Choose your bars</h2><span>(tap again to add another)</span></div>
+ <div class="bars" id="bars"></div>
+
+ <div class="step"><div class="dot"><small>STEP</small><b>2</b></div><h2>Size &amp; build each bar</h2><span>(each tab is its own bar)</span></div>
+ <div class="tabs" role="tablist" id="tabs"></div>
+ <div class="lb" style="margin:14px 0 6px">Size for this bar</div>
+ <div class="seg sz" id="sizes"></div>
+ <div id="opts"></div>
+ <p class="msg" id="omsg" role="status"></p>
+
+ <div class="step" id="alcStep"><div class="dot"><small>STEP</small><b>3</b></div><h2>À la carte extras</h2><span>(extra bases, proteins, sauces, toppings)</span></div>
+ <div id="alc"></div>
+
+ <div class="step"><div class="dot"><small>STEP</small><b>4</b></div><h2>Sides & sweets</h2><span>(item, size, how many)</span></div>
+ <div class="adds" id="adds"></div>
+
+ <div class="step"><div class="dot"><small>STEP</small><b>5</b></div><h2>Drinks</h2><span>(type, flavor, how many)</span></div>
+ <div id="drinks"></div>
+
+ <div class="step"><div class="dot"><small>STEP</small><b>6</b></div><h2>Event details</h2></div>
+ <form id="ev" novalidate><div class="grid2">
+  <div class="fld"><label class="lb" for="e-name">Your name *</label><input type="text" id="e-name" autocomplete="name" maxlength="60"></div>
+  <div class="fld"><label class="lb" for="e-org">Company or group</label><input type="text" id="e-org" maxlength="60"></div>
+  <div class="fld"><label class="lb" for="e-email">Email *</label><input type="email" id="e-email" autocomplete="email" maxlength="80"></div>
+  <div class="fld"><label class="lb" for="e-phone">Phone *</label><input type="tel" id="e-phone" autocomplete="tel" maxlength="30"></div>
+  <div class="fld"><label class="lb" for="e-date">Date *</label><input type="date" id="e-date"></div>
+  <div class="fld"><label class="lb" for="e-time" id="e-timeL">Delivery time *</label><input type="time" id="e-time" value="11:30"></div>
+  <div class="fld" id="serveW"><label class="lb" for="e-serve">Serve time *</label><input type="time" id="e-serve" value="12:00"></div>
+  <div class="fld full"><span class="lb">Service</span><div class="seg" id="e-mode"><button type="button" data-v="Pickup" aria-pressed="false">Pickup</button><button type="button" data-v="Delivery drop-off" aria-pressed="false">Delivery drop-off</button><button type="button" data-v="Delivery + quick setup" aria-pressed="true">Delivery + quick setup</button><button type="button" data-v="Full-service tailored delivery" aria-pressed="false">Full-service tailored delivery</button></div></div>
+  <div class="fld full" id="addrW"><label class="lb" for="e-addr">Event address *</label><input type="text" id="e-addr" maxlength="160" autocomplete="street-address" placeholder="Venue, street, city, ZIP"></div>
+  <div class="fld"><label class="lb" for="e-loc">Revel location</label><select id="e-loc"><option>Maplewood</option><option>Brentwood</option><option>Kirkwood</option></select></div>
+  <div class="fld" style="align-self:end"><label class="check"><input type="checkbox" id="e-tax"> We're tax-exempt</label></div>
+  <div class="fld full" id="taxW" hidden><div class="grid2"><div class="fld"><label class="lb" for="e-taxid">Tax ID number *</label><input type="text" id="e-taxid" maxlength="40" autocomplete="off"></div><div class="fld"><label class="lb" for="e-taxdoc">Tax-exempt certificate *</label><input type="file" id="e-taxdoc" accept=".pdf,image/*"></div></div><p class="mut" style="margin-top:6px">Your certificate goes to Revel with your quote request (PDF or photo, up to 8 MB).</p></div>
+  <div class="fld full"><span class="lb">Disposables we should bring</span><div class="dsp" id="e-disp"><label class="check"><input type="checkbox" value="Serving utensils"> Serving utensils</label><label class="check"><input type="checkbox" value="Plates"> Plates</label><label class="check"><input type="checkbox" value="Bowls"> Bowls</label><label class="check"><input type="checkbox" value="Napkins"> Napkins</label><label class="check"><input type="checkbox" value="Silverware"> Silverware</label></div></div>
+  <div class="fld full"><label class="lb" for="e-notes">Allergies & notes</label><textarea id="e-notes" maxlength="600" placeholder="Allergies, dietary needs, table space, access, on-site contact…"></textarea></div>
+ </div>
+ <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px"><button class="btn pk" type="submit">Request my quote</button><span class="msg" id="emsg" role="status"></span></div>
+ <div id="out"></div>
+ </form>
+</section>
+
+<style>
+.viz{position:sticky;top:16px}
+@media(max-width:900px){.viz{position:static}}
+.card{background:var(--paper);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--blue)}
+.vh{padding:14px 18px 10px;border-bottom:2px dashed var(--ink);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.vh h2{font-family:Montserrat,sans-serif;font-weight:800;font-size:22px;letter-spacing:.06em;text-transform:uppercase}
+.fig{position:relative;padding:10px 12px 4px}
+.fig svg{display:block;width:100%;height:auto}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;padding:0 18px 10px;font-weight:600;font-size:15px}
+.stats b{font-family:Oswald,sans-serif;font-size:20px;margin-right:4px}
+.key{list-style:none;margin:0;padding:8px 18px;columns:2;column-gap:18px;font-size:14.5px;border-top:2px dashed var(--ink)}
+@media(max-width:480px){.key{columns:1}}
+.key li{break-inside:avoid;display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px;padding:3px 0}
+.key i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.key em{font-style:normal;color:var(--mut);font-size:13px;display:block}
+.key .h{column-span:all;font-family:Oswald,sans-serif;font-weight:700;text-transform:uppercase;font-size:15px;margin-top:6px;display:block}
+.est{border-top:2px dashed var(--ink);padding:12px 18px 16px;display:grid;gap:3px}
+.row{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.row span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.row.big{font-family:Oswald,sans-serif;font-size:24px}
+details{border-top:2px dashed var(--ink);padding:10px 18px}
+summary{font-family:Oswald,sans-serif;font-weight:700;text-transform:uppercase;cursor:pointer;min-height:32px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.mob{display:none}
+@media(max-width:900px){.mob{display:flex;position:sticky;bottom:0;z-index:5;justify-content:space-between;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:10px max(5vw,16px);font-weight:700}.mob a{color:var(--blue)}}
+footer{max-width:1240px;margin:0 auto;padding-bottom:40px;font-size:14px;color:var(--mut)}
+</style>
+<aside class="viz" id="viz" aria-label="Your buffet">
+ <div class="card">
+  <div class="vh"><h2>Your buffet</h2><span class="mut" id="vsub"></span></div>
+  <div class="fig" id="fig"></div>
+  <div class="stats" id="stats"></div>
+  <ul class="key" id="key"></ul>
+  <div class="est" id="est"></div>
+  <details><summary>Total item list</summary><table><thead><tr><th>Item</th><th class="n">Portions</th><th class="n">On line</th><th class="n">Backup</th></tr></thead><tbody id="prep"></tbody></table></details>
+ </div>
+</aside>
+</main>
+<div class="mob"><span id="mobt"></span><a href="#viz">See your buffet ↑</a></div>
+<footer class="gut"><p>Questions? admin@eatrevelkitchen.com · Brentwood · Maplewood · Kirkwood</p></footer>
+
+<script>
+{
+/* ===== SETTINGS ===== */
+const REVEL_EMAIL="admin@eatrevelkitchen.com";
+/* quote requests (and tax-exempt certificates) go to Revel's Carly workflow: it saves the certificate to Drive and emails admin@, Angelica and Simon */
+const QUOTE_HOOK="https://carlyassistant.com/webhooks/workflow/eTCokdp5ruJsUJKivSklMl9lnHukdDqk27ea39h128Q";
+function postHook(url,fields){const f=document.createElement("form");f.method="POST";f.action=url;f.target="_blank";for(const [k,v] of Object.entries(fields)){const i=document.createElement("input");i.type="hidden";i.name=k;i.value=v==null?"":String(v);f.appendChild(i)}document.body.appendChild(f);f.submit();f.remove()}
+let certData="",certName="";
+/* ===== PRICING (sample per-person prices: set your real catering prices here) ===== */
+/* package price for each bar by size (Small / Medium / Large): placeholders, set your real prices */
+const PRICE={bowl:{S:140,M:280,L:560},burrito:{S:175,M:350,L:700},salad:{S:75,M:150,L:300},acai:{S:75,M:150,L:300}};
+/* premium proteins cost extra per pick, by bar size (Toast: Salmon & Braised Beef +9.99 / +19.98 / +39.96) */
+const PREM=new Set(["Grass-Fed Steak","Braised Grass-Fed Beef","Grilled Salmon"]),PREM_UP={S:9.99,M:19.98,L:39.96};
+/* açaí bar: individual bowls per bar size */
+const BOWLS={S:{"16 oz bowls":5,"8 oz bowls":10},M:{"16 oz bowls":10,"8 oz bowls":20},L:{"16 oz bowls":20,"8 oz bowls":40}};
+const bowlLbl=x=>`${(BOWLS[st.size]||BOWLS.M)[x]} × ${x.replace(" bowls","")} bowls`;
+/* salad bar proteins are à la carte, priced per pick by bar size */
+const SPROT={S:45,M:90,L:180},SPROT_HI={S:55,M:110,L:220},SPROT_HIS=new Set(["Grilled Grass-Fed Steak","Roasted Salmon"]);
+const spPrice=(x,k)=>(SPROT_HIS.has(x)?SPROT_HI:SPROT)[k]||0;
+const SIZES=[{k:"S",n:"Small",r:"10–15 guests",hc:15},{k:"M",n:"Medium",r:"20–30 guests",hc:25},{k:"L",n:"Large",r:"40–50 guests",hc:50}];
+
+/* ===== MENU: bars, option groups, what kind of pan each group uses ===== */
+const G=(k,l,max,kind,def,note)=>({k,l,max,kind,def,note});
+const BARS=[
+ {id:"bowl",n:"Build-a-Bowl Bar",d:"Bases, proteins, veggies, sauces",incl:2,groups:[
+  Object.assign(G("Bases & Veggies",["White Rice","Brown Rice","Quinoa","Cauliflower Rice","Cuban Black Beans","Herb Roasted Potatoes","Harissa Sweet Potatoes","Mumbai Green Peas","Steamed Broccoli","Lemon Herb Carrots","Sauteed Collard Greens","Roasted Zucchini","Garlic Mushrooms","Corn"],4,"base",["White Rice","Quinoa","Cuban Black Beans","Harissa Sweet Potatoes"]),{rep:true}),
+  Object.assign(G("Proteins",["Grilled Chicken","Grass-Fed Steak","Braised Grass-Fed Beef","Local Pulled Pork","Harissa Tofu","Grilled Salmon"],2,"protein",["Grilled Chicken","Grass-Fed Steak"]),{rep:true}),
+  G("Sauces",["Carolina BBQ","Peanut Miso","Cilantro Lime","Mesquite Tahini","Garlic Aioli","Creamy Honey Dijon","Salsa Verde","Salsa"],3,"sauce",["Cilantro Lime","Peanut Miso","Garlic Aioli"]),
+  Object.assign(G("Toppings",["Pickled Onions","Avocado","Cheddar","Cotija","Jalapeños","Fresh Herbs","Goat Cheese","Romano Cheese"],6,"top",["Pickled Onions","Cotija","Jalapeños"]),{maxBy:{S:2,M:4,L:6}})]},
+ {id:"burrito",n:"Burrito Bar",d:"Warm tortillas, fillings, chips & salsa",incl:2,fixed:[["12\" Whole Wheat Tortillas","tort"],["Tortilla Chips","chips"]],groups:[
+  G("Rice",["White Rice","Brown Rice","Cauliflower Rice"],2,"base",["White Rice"]),
+  G("Fillings",["Cuban Black Beans","Herb Roasted Potatoes","Harissa Sweet Potatoes","Roasted Corn","Roasted Zucchini","Garlic Mushrooms","Sauteed Collard Greens","Lemon Herb Carrots","Mumbai Green Peas","Cottage Cheese"],4,"veg",["Cuban Black Beans"]),
+  Object.assign(G("Proteins",["Grilled Chicken","Grass-Fed Steak","Braised Grass-Fed Beef","Local Pulled Pork","Harissa Tofu","Grilled Salmon","Cauli-Tots","Cauliflower Queso"],2,"protein",["Grilled Chicken","Grass-Fed Steak"]),{rep:true}),
+  G("Salsa Choice",["Salsa","Salsa Verde"],1,"salsa",["Salsa"],{S:"16 oz container each",M:"32 oz container each",L:"2 × 32 oz containers each"}),
+  G("Sauces",["Cilantro Lime","Garlic Aioli","Carolina BBQ","Mesquite Tahini"],3,"sauce",["Cilantro Lime","Garlic Aioli"]),
+  Object.assign(G("Toppings",["Cheddar","Cotija","Jalapeños","Pickled Onions","Avocado","Fresh Herbs","Goat Cheese","Romano Cheese"],6,"top",["Cheddar","Jalapeños","Avocado"]),{maxBy:{S:2,M:4,L:6}})]},
+ {id:"salad",n:"Salad Bar",d:"Greens, proteins, toppings, dressings",incl:2,groups:[
+  G("Greens",["Kale","Organic Mixed Greens"],2,"sgreen",["Kale","Organic Mixed Greens"],{S:"½ pan each",M:"full pan each",L:"2 full pans each"}),
+  G("Toppings",["Sweet Potato","Hard Boiled Egg","Pickled Onions","Fresh Herbs","Brown Rice","Carrots","Black Beans","Quinoa","Avocado","Peas","Goat Cheese","Cotija","Jalapeño","Corn","Cheddar Cheese","Cucumber","Strawberries","Edamame","Romano","Beets","Blueberries","Sunflower Seeds","Purple Cabbage","Grape Tomatoes","Furikake"],6,"stop",["Strawberries","Goat Cheese","Quinoa","Cucumber","Grape Tomatoes","Avocado"],{S:"8 oz container each",M:"16 oz container each",L:"⅓ pan each"}),
+  G("Proteins",["Chicken Breast","Tofu","Bacon","Grilled Grass-Fed Steak","Roasted Salmon"],5,"sprot",[],{S:"à la carte · 16 oz container each",M:"à la carte · 32 oz container each",L:"à la carte · ½ pan each"}),
+  G("Dressings",["Honey Balsamic","Cilantro Lime","Garlic Aioli","Peanut Miso","Maple Tahini","Creamy Honey Dijon","Olive Oil & Lemon Juice"],3,"sauce",["Honey Balsamic","Creamy Honey Dijon"])]},
+ {id:"acai",n:"Açaí Bar",d:"Açaí base with fruit & crunchy toppings",incl:0,fixed:[["Açaí Base","acai"],["Granola","granola"]],groups:[
+  G("Individual bowl size",["16 oz bowls","8 oz bowls"],1,"bowlsz",["16 oz bowls"]),
+  G("Fruit",["Banana","Strawberries","Blueberries","Pineapple"],2,"fruit",["Banana","Strawberries"],{S:"16 oz container each",M:"32 oz container each",L:"2 × 32 oz containers each"}),
+  G("Toppings",["Coconut Flakes","Cocoa Nibs","Enjoy Life Chocolate Chips","Peanuts","Sunflower Seeds","Dehydrated Dragon Fruit"],2,"atop",["Coconut Flakes","Cocoa Nibs"],{S:"8 oz container each",M:"16 oz container each",L:"32 oz container each"}),
+  G("Sauces",["Honey","Agave","Peanut Butter","Yuzu"],4,"asauce",["Honey","Agave"])]}
+];
+const ADDS=[];
+/* ===== SIDES & SWEETS: price per Small / Medium / Large (Cauli-Tots from the catering menu; others are placeholders: set your real ones) ===== */
+const SIDE_SZ=[["S","Small","serves ~10"],["M","Medium","serves ~20"],["L","Large","serves ~40"]];
+const SIDES=[
+ {id:"tots",n:"Cauli-Tots",p:{S:25,M:50,L:100}},
+ {id:"queso",n:"Cottage Cheese Queso & Chips",p:{S:25,M:50,L:100}},
+ {id:"fruit",n:"Fresh Fruit Bowl",p:{S:30,M:60,L:120}},
+ {id:"brownie",n:"Black Bean Vegan Brownies",p:{S:30,M:60,L:120}},
+ {id:"cookie",n:"Paleo Cookies",p:{S:30,M:60,L:120}},
+ {id:"birdie",n:"Birdie Balls",p:{S:30,M:60,L:120}}
+];
+const sideLines=()=>(Array.isArray(st.sides)?st.sides:[]).map(r=>{const s=SIDES.find(x=>x.id===r.id),z=SIDE_SZ.find(x=>x[0]===r.s);return s&&z&&r.q>0?{n:`${s.n} (${z[1]})`,p:s.p[r.s],q:r.q}:null}).filter(Boolean);
+/* ===== À LA CARTE EXTRAS: sizes and prices from the Toast catering menu (A La Cart Build a Bowl Options) ===== */
+const ALC_SZ={pan:{S:"Small · 32 oz",M:"Medium · 64 oz",L:"Large · 128 oz"},cup:{S:"Small · 8 oz",M:"Medium · 16 oz",L:"Large · 32 oz"}};
+const ALC=[],ALC_G=["Bases","Veggies","Proteins","Sauces","Toppings"];
+const addA=(g,t,names,p,bar="bb")=>{names.forEach(n=>ALC.push({id:g+"|"+n,n,g,t,p,bar}));if(!ALC_G.includes(g))ALC_G.push(g)};
+ALC_SZ.fruit={S:"Small · 16 oz",M:"Medium · 32 oz",L:"Large · 64 oz"};ALC_SZ.asauce={S:"Small · 4 oz",M:"Medium · 8 oz",L:"Large · 16 oz"};
+const barOn=a=>a.bar==="acai"?!!st.on.acai:a.bar==="salad"?!!st.on.salad:!!(st.on.bowl||st.on.burrito);
+addA("Bases","pan",["Organic White Rice","Brown Rice","Organic Quinoa","Cauliflower Rice","Cuban Black Beans","Scrambled Eggs"],{S:30,M:60,L:120});
+addA("Veggies","pan",["Harissa Sweet Potatoes","Steamed Broccoli","Sauteed Collards","Lemon Herb Carrots","Roasted Zucchini","Garlic Herb Mushrooms","Herb Roasted Potatoes","Mumbai Green Peas"],{S:30,M:60,L:120});
+addA("Proteins","pan",["Grilled Chicken Breast","Deppe Farms Pulled Pork","Spiced Tofu"],{S:45,M:90,L:180});
+addA("Proteins","pan",["Braised Grass-Fed Beef","Seared Salmon Filets"],{S:55,M:110,L:220});
+addA("Sauces","cup",["Cilantro Lime","Carolina BBQ","Garlic Aioli","Mesquite Tahini","Peanut Miso","Honey Dijon","Salsa Verde","Salsa"],{S:4.99,M:8.99,L:17.99});
+addA("Toppings","cup",["Pickled Onions","Goat Cheese","Cheddar Cheese","Romano Cheese","Cotija Cheese","Mashed Avocado","Fresh Herbs"],{S:4.99,M:8.99,L:17.99});
+ALC_SZ.pack={S:"Pack of 10"};
+addA("Tortillas","pack",["12\" Whole Wheat Tortillas"],{S:20});
+/* açaí bar extras: sized like the bar's containers, priced on the same tiers as the bowl-bar extras */
+ALC_SZ.each={S:"Each"};
+addA("Plain Açaí Bowls","each",["Plain 8 oz Açaí Bowl"],{S:5},"acai");
+addA("Plain Açaí Bowls","each",["Plain 16 oz Açaí Bowl"],{S:10},"acai");
+addA("Açaí Fruit","fruit",["Banana","Strawberries","Blueberries","Pineapple"],{S:10,M:20},"acai");
+addA("Açaí Granola","fruit",["Granola"],{S:10,M:20},"acai");
+addA("Açaí Toppings","cup",["Coconut Flakes","Cocoa Nibs","Enjoy Life Chocolate Chips","Peanuts","Sunflower Seeds","Dehydrated Dragon Fruit"],{S:5,M:10,L:20},"acai");
+ALC_SZ.bottle4={S:"4 oz bottle"};
+addA("Açaí Sauces","bottle4",["Honey","Agave","Peanut Butter","Yuzu"],{S:5},"acai");
+/* salad bar extras: sized like the bar's own containers */
+ALC_SZ.gpan={S:"Small · ½ pan",M:"Medium · full pan"};ALC_SZ.stopx={S:"Small · 8 oz",M:"Medium · 16 oz",L:"Large · ⅓ pan"};ALC_SZ.bottle16={S:"16 oz bottle"};
+addA("Salad Greens","gpan",["Kale","Organic Mixed Greens"],{S:30,M:60},"salad");
+addA("Salad Toppings","stopx",["Sweet Potato","Hard Boiled Egg","Pickled Onions","Fresh Herbs","Brown Rice","Carrots","Black Beans","Quinoa","Avocado","Peas","Goat Cheese","Cotija","Jalapeño","Corn","Cheddar Cheese","Cucumber","Strawberries","Edamame","Romano","Beets","Blueberries","Sunflower Seeds","Purple Cabbage","Grape Tomatoes","Furikake"],{S:5,M:10,L:20},"salad");
+ALC_SZ.pack={S:"Pack of 10"};
+addA("Wraps","pack",["12\" Whole Wheat Tortillas"],{S:20},"salad");
+addA("Salad Dressings","bottle16",["Honey Balsamic","Cilantro Lime","Garlic Aioli","Peanut Miso","Maple Tahini","Creamy Honey Dijon","Olive Oil & Lemon Juice"],{S:8.99},"salad");
+const alcLines=()=>(Array.isArray(st.alc)?st.alc:[]).map(r=>{const a=ALC.find(x=>x.id===r.id);return a&&barOn(a)&&a.p[r.s]&&r.q>0?{n:`${a.n} (${ALC_SZ[a.t][r.s]})`,p:a.p[r.s],q:r.q}:null}).filter(Boolean);
+/* ===== DRINKS: categories from the menu; each item is [name, price each] (placeholder prices: set your real ones) ===== */
+const DRINKS=[
+ {k:"smoothie",n:"Smoothies",one:"smoothie",note:"20 oz, whole fruit + Greek yogurt",items:[["Blue Popeye",9.99],["PBJ",9.99],["Berry Bright",9.99],["Rise and Grind",9.99],["Stranana",9.99],["Kale Colada",9.99],["Mango Matcha",9.99],["Pineapple Express",9.99],["Buff Elvis",9.99],["The Final Boss",9.99]]},
+ {k:"refresh",n:"Dirty Sodas & Refreshers",one:"refresher or dirty soda",note:"20 oz over ice",items:[["Recharge Refresher",6.50],["Superstar Refresher",6.50],["Restore Refresher",6.50],["Dirty Doctor's Orders",6.50],["Dirty Fridge Cig",6.50],["Dirty Dreamsicle",6.50]]},
+ {k:"juice",n:"Cold-Pressed Juices",one:"juice",note:"16 oz bottles",items:[["Gonna Be Golden",9.99],["Kale Yeah",9.99],["Hang 10",9.99],["Honest Kids Juice Box",2.00]]},
+ {k:"soft",n:"Soft Drinks",one:"soft drink",note:"cans & bottles",items:[["Mexican Coca-Cola",3.50],["Diet Coke",3.00],["Poppi Orange",3.50],["Poppi Grape",3.50],["Dr. Zevia",3.50],["Zevia Creamy Root Beer",3.50],["Spindrift Grapefruit",3.00],["Spindrift Raspberry Lime",3.00],["Ice Sparkling Lemonade",3.00],["Guayakí Revel Berry",4.50],["Pure Leaf Unsweetened Tea",3.50],["Forage Kombucha · Blackberry Grape",5.50],["Forage Kombucha · Jasmine Rose",5.50],["Forage Kombucha · Peach",5.50],["Forage Kombucha · Raspberry",5.50],["Forage Kombucha · Tropical",5.50]]},
+ {k:"water",n:"Water",one:"water",note:"bottled",items:[["Voss Still Water",2.50],["San Pellegrino Sparkling",3.00]]}
+];
+const drinkLines=()=>(Array.isArray(st.drinks)?st.drinks:[]).map(r=>{const c=DRINKS.find(x=>x.k===r.c);return c&&r.i>=0&&r.q>0&&c.items[r.i]?{n:c.items[r.i][0],p:c.items[r.i][1],q:r.q}:null}).filter(Boolean);
+/* food colours for the drawing */
+const COL={"White Rice":"#f4f0e4","Brown Rice":"#b88f55","Quinoa":"#d9c58e","Cauliflower Rice":"#ebe7d6","Grilled Chicken":"#dba15e","Grass-Fed Steak":"#7a3b2a","Braised Grass-Fed Beef":"#5a3020","Local Pulled Pork":"#a8643a","Harissa Tofu":"#e3992f","Grilled Salmon":"#f0875a","Scrambled Eggs":"#f5d24f","Cuban Black Beans":"#2e2a33","Black Beans":"#2e2a33","Herb Roasted Potatoes":"#d8b45a","Harissa Sweet Potatoes":"#e0742c","Sweet Potato":"#e0742c","Mumbai Green Peas":"#7cb342","Steamed Broccoli":"#3f8f3a","Miso Broccoli":"#3f8f3a","Lemon Herb Carrots":"#ef8a24","Sauteed Collard Greens":"#2f6b2c","Roasted Zucchini":"#8fb55a","Garlic Mushrooms":"#8a6c50","Corn":"#f4cc3a","Carolina BBQ":"#7b2d1a","Peanut Miso":"#c08a4a","Cilantro Lime":"#a7c957","Mesquite Tahini":"#d6b98a","Garlic Aioli":"#f2ead0","Creamy Honey Dijon":"#e8c04a","Honey Balsamic":"#5b2a2a","Maple Tahini":"#c9a06a","Pickled Onions":"#d0508a","Avocado":"#9bbf4a","Cheddar":"#f2a93b","Cotija":"#f5f1e6","Jalapeños":"#4f9a3a","Mixed Greens":"#5f9e3d","Kale":"#2f6b33","Strawberries":"#e0344b","Strawberry":"#e0344b","Blueberries":"#3c4fa0","Blueberry":"#3c4fa0","Goat Cheese":"#f7f5ee","Edamame":"#78b04a","Cucumber":"#a6cf7a","Beets":"#9b1f4a","Bacon":"#b24a3a","Tomatoes":"#e0412f","Romano":"#efe3b8","Romano Cheese":"#efe3b8","Granola":"#c9944e","Peanut Butter":"#b77a3c","Peanut Butter Drizzle":"#b77a3c","Banana":"#f6e27a","Pineapple":"#f6cf3c","Coconut Flakes":"#faf8f1","Cocoa Nibs":"#4a2c20","Honey":"#e6a92a","Agave":"#e9c46a","Flour Tortillas":"#efe0bb","Chips & Salsa":"#e8b84a","Tortilla Chips":"#e8b84a","Açaí Base":"#5b2154","Enjoy Life Chocolate Chips":"#3b2318","Peanuts":"#c99a5b","Sunflower Seeds":"#8a7d5c","Dehydrated Dragon Fruit":"#d6337a","Yuzu":"#f3d34a","Roasted Corn":"#e9b83a","Cauli-Tots":"#e9d9a8","Cauliflower Queso":"#f2c14e","Cottage Cheese":"#f7f4ea","Salsa Verde":"#6f9a2e","Salsa":"#c8371f","Organic Mixed Greens":"#5f9e3d","Chicken Breast":"#dba15e","Tofu":"#e3992f","Grilled Grass-Fed Steak":"#7a3b2a","Roasted Salmon":"#f0875a","Grape Tomatoes":"#e0412f","Carrots":"#ef8a24","Purple Cabbage":"#6b2e7a","Jalapeño":"#4f9a3a","Peas":"#7cb342","Furikake":"#3a3a2a","Hard Boiled Egg":"#f5e6a8","Cheddar Cheese":"#f2a93b","Olive Oil & Lemon Juice":"#d4c45a","Fresh Herbs":"#4f8f3a","12\" Whole Wheat Tortillas":"#c9a46a"};
+
+/* ===== helpers ===== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const money=n=>"$"+n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const rng=seed=>()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+
+/* ===== state ===== */
+const def={size:"M",hc:25,tab:"bowl",on:{bowl:true},sel:{},adds:{cookie:true},drinks:[{c:"water",i:0,q:25}],sides:[{id:"cookie",s:"M",q:1}],alc:[],qty:{}};
+BARS.forEach(b=>{def.sel[b.id]={};b.groups.forEach(g=>def.sel[b.id][g.k]=[...g.def])});
+const st=Object.assign({},def,ls.get("revel-cater-v2",{}));
+BARS.forEach(b=>{st.sel[b.id]=st.sel[b.id]||{};b.groups.forEach(g=>{if(!Array.isArray(st.sel[b.id][g.k]))st.sel[b.id][g.k]=[...g.def]})});
+/* sauces come in 16 oz bottles, toppings in 8 oz containers; how many are included depends on the size */
+const INC={S:1,M:2,L:4},INCK=new Set(["sauce","top","asauce"]);
+const gmax=g=>g.maxBy?g.maxBy[st.size]||g.max:INCK.has(g.kind)?INC[st.size]||2:g.max;
+function trimSel(){const keep=st.size;(st.inst||[]).forEach(i=>{const b=BARS.find(x=>x.id===i.b);if(!b)return;useSize(i.size);st.sel[i.k]=st.sel[i.k]||{};b.groups.forEach(g=>{const a=(st.sel[i.k][g.k]||[...g.def]).filter(x=>g.l.includes(x)),m=gmax(g);if(a.length>m)a.length=m;st.sel[i.k][g.k]=a})});useSize(keep||"M")}
+if(!Array.isArray(st.sides))st.sides=[{id:"cookie",s:"M",q:1}];
+if(!Array.isArray(st.alc))st.alc=[];
+if(!st.qty||typeof st.qty!=="object")st.qty={};
+/* each bar on the order is an instance with its own size and picks; the first of each kind keeps the bar's id as its key */
+if(!Array.isArray(st.inst)){st.inst=[];BARS.forEach(b=>{if(st.on&&st.on[b.id])st.inst.push({k:b.id,b:b.id,size:st.size||"M"})})}
+if(!Array.isArray(st.drinks)){const o=st.drinks&&typeof st.drinks==="object"?st.drinks:{water:[{i:0,q:25}]};st.drinks=Object.entries(o).flatMap(([c,rows])=>(Array.isArray(rows)?rows:[]).map(r=>({c,i:r.i,q:r.q})))}
+if(!SIZES.find(z=>z.k===st.size)){st.size="M"}st.hc=SIZES.find(z=>z.k===st.size).hc;trimSel();
+const save=()=>ls.set("revel-cater-v2",{size:st.size,hc:st.hc,tab:st.tab,on:st.on,sel:st.sel,adds:st.adds,drinks:st.drinks,sides:st.sides,alc:st.alc,qty:st.qty,inst:st.inst});
+const onBars=()=>(st.inst||[]).map(i=>{const bar=BARS.find(x=>x.id===i.b);if(!bar)return null;const multi=st.inst.filter(x=>x.b===i.b).length>1;return Object.assign({},bar,{id:i.k,bid:bar.id,size:i.size,n:multi?`${bar.n} · ${(SIZES.find(z=>z.k===i.size)||SIZES[1]).n}`:bar.n})}).filter(Boolean);
+function useSize(k){if(!SIZES.find(z=>z.k===k))k="M";st.size=k;st.hc=SIZES.find(z=>z.k===k).hc}
+const activeB=()=>onBars().find(x=>x.id===st.tab)||onBars()[0];
+const useActive=()=>{const a=activeB();if(a)useSize(a.size)};
+function syncOn(){st.on={};st.inst.forEach(i=>st.on[i.b]=true)}
+function newKey(bid){if(!st.inst.some(i=>i.k===bid))return bid;let n=2;while(st.inst.some(i=>i.k===bid+"#"+n))n++;return bid+"#"+n}
+function addInst(bid,size){const k=newKey(bid),bar=BARS.find(x=>x.id===bid);if(!st.sel[k]){st.sel[k]={};bar.groups.forEach(g=>st.sel[k][g.k]=[...g.def])}st.inst.push({k,b:bid,size:size||"M"});st.tab=k;syncOn();return k}
+const bq=id=>Math.max(1,Math.min(5,(st.qty&&st.qty[id])||1));
+
+/* ===== portions & pans =====
+   half hotel pan ≈ 10" wide on the line, full pan ≈ 20", third ≈ 7", sixth ≈ 7" (half depth, stack two) */
+const CAP={protein:12,base:15,veg:18,green:8,tort:20,chips:20,acai:12};
+function plan(){
+ const hc=st.hc,items=[];
+ onBars().forEach(b=>{useSize(b.size);
+  const lane=[];
+  (b.fixed||[]).forEach(([n,kind])=>{const m=mk(n,kind,kind==="acai"?hc*1.1:hc*1.15,b);lane.push(m);for(let j=1;j<(m.pans||1);j++)lane.push(Object.assign({},m))});
+  b.groups.forEach(g=>{const s=[...st.sel[b.id][g.k]].sort((p,q)=>g.l.indexOf(p)-g.l.indexOf(q));const n=s.length;if(!n||g.kind==="bowlsz")return;
+   if(g.kind!=="bowlsz"){const cnt={};s.forEach(x=>cnt[x]=(cnt[x]||0)+1);Object.entries(cnt).forEach(([it,c])=>{for(let k=0;k<c;k++){const m=mk(it,g.kind,Math.max(hc*1.8/n,hc*.3),b);if(c>1)m.line=`${m.line} · pan ${k+1} of ${c}`;lane.push(m);for(let j=1;j<(m.pans||1);j++)lane.push(Object.assign({},m))}});return}
+   s.forEach(it=>{let por;
+    if(g.kind==="protein")por=hc*1.2/n;else if(g.kind==="base"||g.kind==="green")por=hc*1.1/n;
+    else if(g.kind==="veg")por=Math.min(hc,hc*2.4/n);else if(g.kind==="top")por=Math.min(hc,hc*3/n);else por=hc*1.6/n;
+    lane.push(mk(it,g.kind,Math.max(por,hc*.3),b))})});
+  items.push({bar:b,lane,copy:0,of:1});
+ });
+ /* à la carte extras go on their bar's table */
+ (Array.isArray(st.alc)?st.alc:[]).forEach(r=>{const a=ALC.find(x=>x.id===r.id);if(!a||!barOn(a)||!a.p[r.s]||!(r.q>0))return;
+  const tgt=items.find(o=>a.bar==="acai"?o.bar.bid==="acai":a.bar==="salad"?o.bar.bid==="salad":(o.bar.bid==="bowl"||o.bar.bid==="burrito"));if(!tgt)return;
+  const lbl=ALC_SZ[a.t][r.s],q=r.q,n=a.n;
+  const KMAP={"Bases":["base"],"Veggies":["veg","base"],"Proteins":["protein"],"Sauces":["sauce"],"Toppings":["top"],"Açaí Fruit":["fruit"],"Açaí Granola":["granola"],"Açaí Toppings":["atop"],"Açaí Sauces":["asauce"],"Plain Açaí Bowls":["acai"],"Salad Greens":["sgreen"],"Salad Toppings":["stop"],"Salad Dressings":["sauce"]},ks=KMAP[a.g]||[];
+  const ln=tgt.lane,hit=ln.find(it=>ks.includes(it.kind));
+  const ins=o=>{o.xg=a.g;let idx=-1;ln.forEach((it,i)=>{if(ks.includes(it.kind)||it.xg===a.g)idx=i});if(idx<0)ln.push(o);else ln.splice(idx+1,0,o)};
+  if(a.t==="pack"){for(let i=0;i<Math.min(q,4);i++)ins({n,kind:"xpan",por:0,pan:"10 tortillas",w:12,backup:0,line:`Extra · pack of 10${q>1?` · ${i+1} of ${q}`:""}`});return}
+  if(a.t==="gpan"||(a.t==="stopx"&&r.s==="L")){const pz=a.t==="gpan"?({S:["1/2 pan",10],M:["Full pan",20]}[r.s]):["1/3 pan",6.6];for(let i=0;i<Math.min(q,4);i++)ins({n,kind:"xpan",por:0,pan:pz[0],w:pz[1],backup:0,line:`Extra · ${pz[0]}${q>1?` · ${i+1} of ${q}`:""}`});return}
+  if(a.t==="pan"){const pz={S:["1/3 pan",6.6],M:["1/2 pan",10],L:["Full pan",20]}[r.s];for(let i=0;i<Math.min(q,4);i++)ins({n,kind:"xpan",por:0,pan:pz[0],w:pz[1],backup:0,line:`Extra · ${pz[0]} (${lbl})${q>1?` · ${i+1} of ${q}`:""}`});return}
+  let oz,cnt=q;
+  if(a.t==="cup")oz={S:8,M:16,L:32}[r.s];else if(a.t==="fruit"){oz={S:16,M:32,L:32}[r.s];cnt=q*(r.s==="L"?2:1)}else if(a.t==="bottle4")oz=4;else if(a.t==="bottle16")oz=16;else if(a.t==="stopx")oz={S:8,M:16}[r.s];else oz=parseInt(a.n.replace(/\D+/,""))||16;
+  ins({n,kind:hit&&hit.cup?hit.kind:"x"+a.g,por:0,pan:lbl,w:6,backup:0,line:`Extra · ${q} × ${lbl}`,cup:true,oz,cnt,many:a.t==="each"});
+ });
+ useActive();
+ return items;
+}
+/* containers drawn to size: diameter in inches by ounces */
+const CUPD={4:3,8:4,16:5,32:6.5};
+const cupLay=it=>{const n=Math.min(it.cnt||1,20),d=CUPD[it.oz]||5,rows=(it.kind==="acai"||it.many)?(n<=2?1:n<=6?2:n<=12?3:4):(n>2?2:1),cols=Math.ceil(n/rows);return {n,rows,cols,d}};
+const cupW=it=>{const L=cupLay(it);return L.cols*(L.d+.15)+.15};
+const HOT=new Set(["base","protein","veg","green","tort"]),MAXHOT=7;
+const TIER={S:{pan:"1/3 pan",w:6.6,per:3,max:15},M:{pan:"1/2 pan",w:10,per:2,max:30},L:{pan:"Full pan",w:20,per:1,max:50}};
+const tier=()=>TIER[st.hc<=15?"S":st.hc<=30?"M":"L"];
+const hotCount=b=>b.groups.filter(g=>HOT.has(g.kind)).reduce((a,g)=>a+new Set(st.sel[b.id][g.k]).size,0);
+function mk(n,kind,por,b){
+ por=Math.ceil(por);
+ if(kind==="acai"){const bz=(((b&&st.sel[b.id])||st.sel.acai||{})["Individual bowl size"]||["16 oz bowls"])[0]||"16 oz bowls",oz=parseInt(bz),cnt=(BOWLS[st.size]||BOWLS.M)[bz]||10;return {n,kind,por:cnt,pan:`${cnt} × ${oz} oz bowls`,w:6,backup:0,line:`${cnt} × ${oz} oz bowls`,cup:true,oz,cnt}}
+ if(kind==="sauce")return {n,kind,por:1,pan:"16 oz bottle",w:6,backup:0,line:"16 oz bottle",cup:true,oz:16,cnt:1};
+ if(kind==="tort"){const z={S:[15,"1/2 pan",10],M:[30,"1/2 pan",10],L:[50,"Full pan",20]}[st.size]||[30,"1/2 pan",10];return {n,kind,por:z[0],pan:z[1],w:z[2],backup:0,line:`${z[0]} tortillas · ${z[1]}`}}
+ if(kind==="chips"){const z={S:["1/2 pan",10,1],M:["Full pan",20,1],L:["Full pan",20,2]}[st.size]||["Full pan",20,1];return {n,kind,por,pan:z[0],w:z[1],backup:0,line:z[2]>1?`${z[2]} × ${z[0]}`:z[0],pans:z[2]}}
+ if(kind==="salsa"){const gl={S:"16 oz container",M:"32 oz container",L:"2 × 32 oz containers"}[st.size]||"32 oz container";return {n,kind,por:1,pan:gl,w:6,backup:0,line:gl,cup:true,oz:st.size==="S"?16:32,cnt:st.size==="L"?2:1}}
+ if(kind==="top")return {n,kind,por:1,pan:"8 oz container",w:6,backup:0,line:"8 oz container",cup:true,oz:8,cnt:1};
+ if(kind==="asauce")return {n,kind,por:1,pan:"4 oz bottle",w:6,backup:0,line:"4 oz bottle",cup:true,oz:4,cnt:1};
+ if(kind==="atop"){const gl={S:"8 oz container",M:"16 oz container",L:"32 oz container"}[st.size]||"16 oz container";return {n,kind,por:1,pan:gl,w:6,backup:0,line:gl,cup:true,oz:{S:8,M:16,L:32}[st.size]||16,cnt:1}}
+ if(kind==="granola"||kind==="fruit"){const gl={S:"16 oz container",M:"32 oz container",L:"2 × 32 oz containers"}[st.size]||"32 oz container";return {n,kind,por:1,pan:gl,w:6,backup:0,line:gl,cup:true,oz:{S:16,M:32,L:32}[st.size]||32,cnt:st.size==="L"?2:1}}
+ if(kind==="sprot"){if(st.size==="L")return {n,kind,por,pan:"1/2 pan",w:10,backup:0,line:"1/2 pan"};const oz=st.size==="S"?16:32;return {n,kind,por:1,pan:`${oz} oz container`,w:6,backup:0,line:`${oz} oz container`,cup:true,oz,cnt:1}}
+ if(kind==="stop"){if(st.size==="L")return {n,kind,por,pan:"1/3 pan",w:6.6,backup:0,line:"1/3 pan"};const oz=st.size==="S"?8:16;return {n,kind,por:1,pan:`${oz} oz container`,w:6,backup:0,line:`${oz} oz container`,cup:true,oz,cnt:1}}
+ if(kind==="sgreen"){const z={S:["1/2 pan",10,1],M:["Full pan",20,1],L:["Full pan",20,2]}[st.size]||["Full pan",20,1];return {n,kind,por,pan:z[0],w:z[1],backup:0,line:z[2]>1?`${z[2]} × ${z[0]}`:z[0],pans:z[2]}}
+ if(HOT.has(kind)){const T=tier();return {n,kind,por,hot:true,per:T.per,pan:T.pan,w:T.w,backup:st.hc>T.max?Math.ceil(st.hc/T.max)-1:0,line:T.pan}}
+ return {n,kind,por,pan:"1/2 pan",w:10,backup:0,line:"1/2 pan"};
+}
+
+/* ===== the drawing: 8-ft (96") tables seen from above ===== */
+const fig=$("#fig");
+function draw(){
+ const P=plan();const W=Math.max(300,fig.clientWidth-24);
+ const narrow=W<520,TD=30,GAP=.6,T=tier();
+ // flatten into slots, wrapping onto new tables
+ const tables=[];let cur=null,num=0;
+ const keyRows=[];
+ const newT=label=>{cur={label,slots:[],used:4};tables.push(cur)};
+ const put=s=>{cur.slots.push(s);cur.used+=s.w+GAP};let frames=0,inserts=0;
+ P.forEach(({bar,lane,copy,of},bi)=>{
+  newT(of>1?`${bar.n} ${copy+1} of ${of}`:bar.n);
+  if(bar.bid!=="acai")put({type:"plates",w:11});put({type:"cutlery",w:10});
+  // toppings (1/6) pair up in a column of two
+  let pend=null;
+  lane.forEach(it=>{num++;const k=num;keyRows.push({k,it,bar});
+   if(it.line==="1/6 pan"){if(pend){pend.items.push({it,k});pend=null}else{pend={type:"six",w:it.w,items:[{it,k}]};put(pend)}return}
+   if(it.cup){const cw=cupW(it);if(pend&&pend.type==="cupcol"&&pend.kind===it.kind&&pend.items.length<({acai:1,asauce:4}[it.kind]||2)){pend.items.push({it,k});if(cw+.8>pend.w){cur.used+=cw+.8-pend.w;pend.w=cw+.8}}else{pend={type:"cupcol",kind:it.kind,w:cw+.8,items:[{it,k}]};put(pend)}return}
+   if(it.kind==="sauce"||it.kind==="asauce"||it.kind==="top"||it.kind==="granola"||it.kind==="fruit"||it.kind==="atop"){if(pend&&pend.type==="sauce"){pend.items.push({it,k});pend=null}else{pend={type:"sauce",w:6,items:[{it,k}]};put(pend)}return}
+   if(it.hot){inserts++;pend=null;put({type:"pan",w:it.w,it,k});return}
+   pend=null;put({type:"pan",w:it.w,it,k});
+  });
+ });
+ const adds=ADDS.filter(a=>st.adds[a.id]);
+ 
+ tables.forEach(t=>{const L=t.used+2;t.ft=[6,8,10,12,16,20,24].find(f=>f*12>=L)||Math.ceil(L/12);t.len=t.ft*12});
+ const TL=Math.max(96,...tables.map(t=>t.len));
+ // scale
+ const s=(W-20)/TL,rowH=TD*s+44;const H=tables.length?tables.length*rowH+10:140;
+ let svg=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Top-down drawing of ${tables.length} buffet table${tables.length===1?"":"s"}">`;
+ svg+=`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#ed1373"/></marker><linearGradient id="stl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9d0d4"/><stop offset="1" stop-color="#7d868c"/></linearGradient></defs>`;
+ if(!tables.length)svg+=`<text x="${W/2}" y="70" text-anchor="middle" font-family="Oswald" font-size="18" fill="currentColor">Choose a bar to start your table</text>`;
+ tables.forEach((t,ti)=>{
+  const y0=ti*rowH+22,x0=10;
+  svg+=`<text x="${x0}" y="${y0-7}" font-family="Oswald,sans-serif" font-weight="700" font-size="${narrow?12:14}" fill="currentColor" letter-spacing=".04em">${esc((t.label||"").toUpperCase())}${t.ft>12?` · ${t.ft}-FT LINE (2 TABLES)`:` · ${t.ft}-FT TABLE`}</text>`;
+  const ay=y0+TD*s*.93;let arw="";if(P.length)arw=`<line x1="${x0+2*s}" y1="${ay}" x2="${x0+24*s}" y2="${ay}" stroke="#ed1373" stroke-width="2" marker-end="url(#ar)"/>`;
+  const tl=t.len;svg+=`<rect x="${x0+3}" y="${y0+4}" width="${tl*s}" height="${TD*s}" rx="3" fill="#000" opacity=".12"/><rect x="${x0}" y="${y0}" width="${tl*s}" height="${TD*s}" rx="3" fill="var(--cloth)" stroke="currentColor" stroke-width="1.5"/>`;if(t.ft>12)svg+=`<line x1="${x0+tl*s/2}" y1="${y0}" x2="${x0+tl*s/2}" y2="${y0+TD*s}" stroke="currentColor" stroke-dasharray="3 3" opacity=".4"/>`;
+  svg+=`<line x1="${x0}" y1="${y0+TD*s*.18}" x2="${x0+tl*s}" y2="${y0+TD*s*.18}" stroke="#53bdd7" stroke-width="${Math.max(2,s*1.2)}" opacity=".7"/>`; // sneeze guard / back edge
+  svg+=arw;
+  let cx=2*s;const ph=12*s,py=y0+TD*s*.82-ph;
+  t.slots.forEach(sl=>{const w=sl.w*s,x=x0+cx;
+   if(sl.type==="plates"){for(let i=0;i<3;i++)svg+=`<circle cx="${x+w/2}" cy="${py+ph/2+1-i*1.2}" r="${Math.min(w,ph)/2-1}" fill="#fff" stroke="#9aa3a8" stroke-width="1"/>`;svg+=`<circle cx="${x+w/2}" cy="${py+ph/2-2}" r="${Math.min(w,ph)/4}" fill="none" stroke="#c7ced2"/>`;svg+=lbl(x+w/2,py+ph+11,"Plates",s,narrow)}
+   else if(sl.type==="cutlery"){svg+=`<rect x="${x}" y="${py}" width="${w}" height="${ph}" rx="2" fill="#fff" stroke="#9aa3a8"/>`;for(let i=0;i<3;i++)svg+=`<line x1="${x+w*(.25+i*.25)}" y1="${py+ph*.15}" x2="${x+w*(.25+i*.25)}" y2="${py+ph*.85}" stroke="#6b747a" stroke-width="${Math.max(1,s*.5)}" stroke-linecap="round"/>`;svg+=lbl(x+w/2,py+ph+11,"Silverware",s,narrow)}
+   else if(sl.type==="pan")svg+=pan(x,py,w,ph,sl.it.n,sl.k);
+   else if(sl.type==="frame"){const fy=py-s,fh=ph+2*s;svg+=`<rect x="${x}" y="${fy}" width="${w}" height="${fh}" rx="${s*1.5}" fill="#4a5258" stroke="#2b3034"/><rect x="${x+s*.6}" y="${fy+s*.6}" width="${w-s*1.2}" height="${fh-s*1.2}" rx="${s}" fill="#aab3b8"/>`;const iw=(w-s*1.6-(sl.per-1)*s*.4)/sl.per;for(let i=0;i<sl.per;i++){const ix=x+s*.8+i*(iw+s*.4),o=sl.items[i];svg+=o?pan(ix,py,iw,ph,o.it.n,o.k):`<rect x="${ix}" y="${py}" width="${iw}" height="${ph}" rx="2" fill="#c9d6dc" opacity=".6"/>`}}
+   else if(sl.type==="six"){const h2=ph/2-1;sl.items.forEach((o,i)=>svg+=pan(x,py+i*(h2+2),w,h2,o.it.n,o.k,true))}
+   else if(sl.type==="sauce"){sl.items.forEach((o,i)=>{const r=Math.min(w,ph/2)/2-1,cy=py+r+1+i*(ph/2);svg+=`<circle cx="${x+w/2}" cy="${cy}" r="${r}" fill="#fff" stroke="#9aa3a8"/><circle cx="${x+w/2}" cy="${cy}" r="${r*.72}" fill="${COL[o.it.n]||"#c9a"}"/>`+badge(x+w/2,cy,o.k,s)})}
+   else if(sl.type==="cupcol"){const raw=sl.items.map(o=>{const L=cupLay(o.it);return L.rows*(L.d+.15)*s}),tot=raw.reduce((p,q)=>p+q,0),bot0=y0+TD*s*.82,f=Math.min(1,Math.max(.4,(bot0-(y0+TD*s*.2))/tot)),hs=raw.map(h=>h*f);let yy=bot0;sl.items.forEach((o,ii)=>{const it=o.it,L=cupLay(it),c=COL[it.n]||"#9bbf4a",step=(L.d+.15)*s*f,mid=yy-hs[ii]/2,ox=x+(w-cupW(it)*s*f)/2,D=L.d*s*f;for(let i=0;i<L.n;i++){const col=i%L.cols,row=Math.floor(i/L.cols),cx=ox+.075*s*f+(col+.5)*step,cy=mid+(row-(L.rows-1)/2)*step;const bowl=it.kind==="acai";
+ if(bowl&&it.oz<=8){const r=D/2;svg+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#9aa3a8"/><circle cx="${cx}" cy="${cy}" r="${r*.76}" fill="${c}"/>`}
+ else{const cw=D,ch=bowl?cw:D*.8,iw=cw*.78,ih=ch*(bowl?.78:.74),rr=bowl?.14:.22;svg+=`<rect x="${cx-cw/2}" y="${cy-ch/2}" width="${cw}" height="${ch}" rx="${cw*rr}" fill="#fff" stroke="#9aa3a8"/><rect x="${cx-iw/2}" y="${cy-ih/2}" width="${iw}" height="${ih}" rx="${iw*rr*.9}" fill="${c}"/>`}}svg+=badge(x+w/2,mid,o.k,s);yy-=hs[ii]})}
+   else if(sl.type==="cups"){const it=sl.it,L=cupLay(it),c=COL[it.n]||"#9bbf4a",step=(L.d+.4)*s;for(let i=0;i<L.n;i++){const col=i%L.cols,row=Math.floor(i/L.cols),cx=x+.2*s+(col+.5)*step,cy=py+ph/2+(L.rows===2?(row-.5)*step:0);const cw=L.d*s,ch=L.d*s*.8,iw=cw*.78,ih=ch*.74;svg+=`<rect x="${cx-cw/2}" y="${cy-ch/2}" width="${cw}" height="${ch}" rx="${cw*.22}" fill="#fff" stroke="#9aa3a8"/><rect x="${cx-iw/2}" y="${cy-ih/2}" width="${iw}" height="${ih}" rx="${iw*.2}" fill="${c}"/>`}svg+=badge(x+w/2,py+ph/2,sl.k,s)}
+   else if(sl.type==="add")svg+=addDraw(x,py,w,ph,sl.a,sl.k,s);
+   cx+=w+GAP*s;
+  });
+ });
+ svg+="</svg>";fig.innerHTML=svg;
+ function pan(x,y,w,h,n,k,small){
+  const r=rng(hash(n)),c=COL[n]||"#9bbf4a";let d="";const dots=Math.round(w*h/(small?18:22));
+  for(let i=0;i<dots;i++){const dx=x+3+r()*(w-6),dy=y+3+r()*(h-6);d+=`<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="${(.6+r()*1.4).toFixed(1)}" fill="${r()>.5?"#fff":"#000"}" opacity="${(.12+r()*.15).toFixed(2)}"/>`}
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.5" fill="url(#stl)"/><rect x="${x+2}" y="${y+2}" width="${w-4}" height="${h-4}" rx="2" fill="${c}"/>${d}`+badge(x+w/2,y+h/2,k,s);
+ }
+ function badge(cx,cy,k,s){const r=Math.max(5,Math.min(8,s*1.7));return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#231f20" stroke="#fff" stroke-width="1.2"/><text x="${cx}" y="${cy+r*.38}" text-anchor="middle" font-family="Barlow" font-weight="700" font-size="${r*1.05}" fill="#fff">${k}</text>`}
+ function lbl(cx,y,t,s,n){return n?"":`<text x="${cx}" y="${y}" text-anchor="middle" font-size="9" fill="var(--mut)" font-family="Barlow">${t}</text>`}
+ function addDraw(x,y,w,h,a,k,s){
+  const r=rng(hash(a.n));let o="";
+  if(a.t==="tub"){o=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/3}" fill="#9aa3a8"/><rect x="${x+2}" y="${y+2}" width="${w-4}" height="${h-4}" rx="${h/3}" fill="#dff3f8"/>`;const cols=a.id==="water"?["#e9f2f5"]:a.id==="refresh"?["#e0457a","#c2185b"]:["#8bc34a","#f39c12","#e74c3c"];for(let i=0;i<Math.floor(w*h/(18*s*s)*3);i++)o+=`<circle cx="${x+5+r()*(w-10)}" cy="${y+5+r()*(h-10)}" r="${Math.max(2,s*1.3)}" fill="${cols[i%cols.length]}" stroke="#6b747a" stroke-width=".6"/>`}
+  else if(a.t==="bowl"){const rr=Math.min(w,h)/2-1;o=`<circle cx="${x+w/2}" cy="${y+h/2}" r="${rr}" fill="#fff" stroke="#9aa3a8"/>`;const cs=["#e0344b","#3c4fa0","#f6cf3c","#f6e27a"];for(let i=0;i<40;i++){const an=r()*6.28,rd=r()*rr*.8;o+=`<circle cx="${x+w/2+Math.cos(an)*rd}" cy="${y+h/2+Math.sin(an)*rd}" r="${Math.max(1.5,s*.9)}" fill="${cs[i%4]}"/>`}}
+  else{o=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#2b2b2b"/>`;const c=a.id==="tots"?"#e9d9a8":a.id==="queso"?"#f2c14e":a.id==="brocc"?"#3f8f3a":a.id==="swp"?"#e0742c":a.id==="brownie"?"#4a2c20":a.id==="cookie"?"#c8915a":"#b77a3c";const n=Math.max(4,Math.floor(w*h/(20*s*s)*2));for(let i=0;i<n;i++){const cx=x+4+((i%Math.ceil(Math.sqrt(n*w/h)))+.5)*(w-8)/Math.ceil(Math.sqrt(n*w/h)),cy=y+4+(Math.floor(i/Math.ceil(Math.sqrt(n*w/h)))+.5)*(h-8)/Math.ceil(n/Math.ceil(Math.sqrt(n*w/h)));o+=a.t==="sweet"&&a.id!=="birdie"?`<rect x="${cx-s*1.6}" y="${cy-s*1.6}" width="${s*3.2}" height="${s*3.2}" rx="${a.id==="cookie"?s*1.6:1}" fill="${c}"/>`:`<circle cx="${cx}" cy="${cy}" r="${s*1.4}" fill="${c}"/>`}}
+  return o+badge(x+w/2,y+h/2,k,s);
+ }
+ // key, stats, prep
+ const pans=keyRows.filter(r=>r.it&&r.it.kind!=="sauce").length,back=keyRows.reduce((a,r)=>a+(r.it?r.it.backup:0),0);
+ $("#stats").innerHTML=tables.length?`<span><b>${inserts}</b>hot ${T.pan.replace(" pan","")} pans</span><span><b>${pans-inserts}</b>cold pans & bowls</span><span><b>${back}</b>backup pan${back===1?"":"s"}</span>${st.hc>=60&&P.length?`<span class="mut">Tip: 60+ guests run faster as a two-sided line.</span>`:""}`:"";
+ let kh="",last=null;keyRows.forEach(r=>{const g=r.bar?r.bar.n:"Sides, sweets & drinks";if(g!==last){kh+=`<li class="h">${esc(g)}</li>`;last=g}
+  kh+=r.it?`<li><i>${r.k}</i><span>${esc(r.it.n)}<em>${esc(r.it.line)}${r.it.backup?` + ${r.it.backup} backup`:""}</em></span></li>`:`<li><i>${r.k}</i><span>${esc(r.add.n)}<em>serves ${st.hc}</em></span></li>`});
+ $("#key").innerHTML=kh;$("#key").hidden=!kh;
+ $("#prep").innerHTML=keyRows.filter(r=>r.it).map(r=>`<tr><td>${esc(r.it.n)} <span class="mut">(${esc(r.bar.n.replace(/ Bar$/,""))})</span></td><td class="n">${r.it.por}</td><td class="n">${esc(r.it.line)}</td><td class="n">${r.it.backup||"–"}</td></tr>`).join("")||`<tr><td colspan="4" class="mut">Nothing yet.</td></tr>`;
+ $("#vsub").textContent=`${P.length} bar${P.length===1?"":"s"}`;
+ estimate();updHot();
+}
+function updHot(){const el=$("#hotc"),b=activeB();if(!el||!b)return;useSize(b.size);const hg=b.groups.filter(g=>HOT.has(g.kind));if(!hg.length){el.textContent="";return}const n=hotCount(b),T=tier();
+ el.innerHTML=`<b>${n} of ${MAXHOT} hot pans</b> · ${esc(hg.map(g=>g.k.toLowerCase()).join(", "))} · ${T.pan.toLowerCase()} each`}
+function estimate(){
+ const sz=SIZES.find(z=>z.k===st.size)||SIZES[1];let lines=[],sub=0;
+ onBars().forEach(b=>{const q=1,bz=SIZES.find(z=>z.k===b.size)||sz,v=PRICE[b.bid][bz.k];sub+=v;lines.push([`${b.n.replace(/ · (Small|Medium|Large)$/,"")} · ${bz.n}`,v]);
+  const pr=b.groups.filter(g=>g.kind==="protein").flatMap(g=>st.sel[b.id][g.k]).filter(x=>PREM.has(x));
+  if(pr.length){const u=PREM_UP[bz.k]*pr.length*q;sub+=u;lines.push([`Premium protein: ${[...new Set(pr)].map(x=>{const c=pr.filter(y=>y===x).length;return c>1?x+" ×"+c:x}).join(", ")}`,u])}
+  const sp=b.groups.filter(g=>g.kind==="sprot").flatMap(g=>st.sel[b.id][g.k]);if(sp.length){const u=sp.reduce((a,x)=>a+spPrice(x,bz.k),0)*q;sub+=u;lines.push([`À la carte protein: ${[...new Set(sp)].map(x=>{const c=sp.filter(y=>y===x).length;return c>1?x+" ×"+c:x}).join(", ")}`,u])}});
+ ADDS.filter(a=>st.adds[a.id]).forEach(a=>{const v=a.p*st.hc;sub+=v;lines.push([a.n,v])});
+ alcLines().concat(sideLines(),drinkLines()).forEach(d=>{const v=d.p*d.q;sub+=v;lines.push([`${d.q} × ${d.n}`,v])});
+ if(lines.length){const md=typeof mode==="string"?mode:"Delivery + quick setup",pct={"Pickup":.05,"Delivery drop-off":.10,"Delivery + quick setup":.15}[md];if(pct!=null){const v=Math.round(sub*pct*100)/100;lines.push([`Service charge · ${md} (${Math.round(pct*100)}%)`,v]);sub+=v}else lines.push([`Service charge · ${md}`,null])}
+ $("#est").innerHTML=lines.length?lines.map(([n,v])=>`<div class="row"><span>${esc(n)}</span><span>${v==null?"TBD":money(v)}</span></div>`).join("")+`<div class="row big"><span>Total</span><span>${money(sub)}${lines.some(l=>l[1]==null)?" + TBD":""}</span></div><p class="mut">Before tax. Your final quote comes from Revel.</p>`:`<p class="mut">Choose a bar to start.</p>`;
+ $("#mobt").textContent=`Estimate · ${money(sub)}`;
+ return {lines,sub};
+}
+
+/* ===== controls ===== */
+function renderSizes(){$("#sizes").innerHTML=SIZES.map(z=>`<button type="button" data-k="${z.k}" aria-pressed="${st.size===z.k}">${z.n}<small>${z.r}</small></button>`).join("")}
+$("#sizes").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const a=st.inst.find(i=>i.k===st.tab)||st.inst[0];if(!a)return;a.size=b.dataset.k;trimSel();useSize(a.size);renderBars();renderOpts();upd()});
+const BARMAX=3;
+function renderBars(){$("#bars").innerHTML=BARS.map(b=>{const n=st.inst.filter(i=>i.b===b.id).length;return `<div class="barw"><button type="button" class="bar" data-b="${b.id}" aria-pressed="${n>0}" aria-label="${esc(b.n)}${n?`, ${n} on your order`:""}"><b>${esc(b.n)}${n>1?`<span class="ct">×${n}</span>`:""}</b><span>${esc(b.d)}</span></button></div>`}).join("")}
+const barsChanged=()=>{syncOn();if(!st.inst.some(i=>i.k===st.tab))st.tab=(st.inst[0]||{}).k;useActive();renderBars();renderOpts();renderAlc();upd()};
+const nextSize=id=>{const used=st.inst.filter(i=>i.b===id).map(i=>i.size);return ["S","M","L"].find(z=>!used.includes(z))||"M"};
+/* tap a bar to add it, tap again to add another (its own tab and size); past the max, a tap clears that bar */
+$("#bars").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(!b)return;const id=b.dataset.b,n=st.inst.filter(i=>i.b===id).length;
+ if(n>=BARMAX)st.inst=st.inst.filter(i=>i.b!==id);else addInst(id,n?nextSize(id):(st.inst[0]||{}).size||"M");barsChanged()});
+function renderOpts(){
+ const ob=onBars();if(!ob.find(b=>b.id===st.tab))st.tab=(ob[0]||{}).id;
+ {const n=ob.length,tf=n<=2?16:n===3?14:n===4?12.5:n===5?11.5:n<=7?10.5:9.5;$("#tabs").style.setProperty("--tf",tf+"px");$("#tabs").style.setProperty("--tp",(n<=2?16:n<=4?8:4)+"px")}
+ $("#tabs").innerHTML=ob.map(b=>`<button type="button" role="tab" aria-selected="${b.id===st.tab}" data-t="${b.id}">${esc(b.n.replace(/ Bar$/,""))}</button>`).join("");
+ const b=ob.find(x=>x.id===st.tab);if(b)useSize(b.size);renderSizes();
+ $("#opts").innerHTML=!b?`<p class="mut" style="padding:12px 0">Choose at least one bar above.</p>`:`<p class="hotc" id="hotc"></p>`+(b.fixed?`<p class="mut" style="margin-top:12px">Always included: ${b.fixed.map(f=>esc(f[0])).join(", ")}.</p>`:"")+b.groups.map((g,gi)=>`<div class="opt"><div class="lb"><span>${esc(g.k)}</span><em>${g.kind==="bowlsz"?"pick one":`${st.sel[b.id][g.k].length} of ${gmax(g)} picked`}</em></div><div class="chips" data-g="${gi}">${g.l.map(x=>{const n=st.sel[b.id][g.k].filter(y=>y===x).length;return `<button type="button" class="chip" aria-pressed="${n>0}" data-v="${esc(x)}">${esc(g.kind==="bowlsz"?bowlLbl(x):x)}${g.kind==="protein"&&PREM.has(x)?`<span class="up">+${money(PREM_UP[st.size]||0)}</span>`:""}${g.kind==="sprot"?`<span class="up">+${money(spPrice(x,st.size))}</span>`:""}${n>1?`<span class="ct">×${n}</span>`:""}</button>`}).join("")}</div></div>`).join("");
+}
+$("#tabs").addEventListener("click",e=>{const t=e.target.closest("[data-t]");if(!t)return;st.tab=t.dataset.t;renderOpts();save()});
+$("#opts").addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;const b=onBars().find(x=>x.id===st.tab);if(!b)return;useSize(b.size);const g=b.groups[+c.parentElement.dataset.g],arr=st.sel[b.id][g.k],v=c.dataset.v,i=arr.indexOf(v);
+ if(g.kind==="bowlsz"||g.kind==="salsa"){arr.length=0;arr.push(v);$("#omsg").textContent="";renderOpts();upd();return}
+ if(g.kind!=="bowlsz"){const cnt=arr.filter(x=>x===v).length;
+  if(arr.length<gmax(g)){if(!cnt&&HOT.has(g.kind)&&hotCount(b)>=MAXHOT){$("#omsg").textContent=`This bar holds ${MAXHOT} hot pans. Remove one to swap.`;return}arr.push(v)}
+  else if(cnt){for(let k=arr.length-1;k>=0;k--)if(arr[k]===v)arr.splice(k,1)}
+  else{$("#omsg").textContent=`All ${gmax(g)} picked. Tap a picked one to clear it.`;return}
+  $("#omsg").textContent="";renderOpts();upd();return}
+ if(i>=0)arr.splice(i,1);else{if(arr.length>=gmax(g)){$("#omsg").textContent=INCK.has(g.kind)?`A ${SIZES.find(z=>z.k===st.size).n} order comes with ${gmax(g)} ${g.k.toLowerCase()}. Remove one to swap, or pick a bigger size.`:`Up to ${g.max} ${g.k.toLowerCase()} on this bar.`;return}if(HOT.has(g.kind)&&hotCount(b)>=MAXHOT){$("#omsg").textContent=`This bar holds ${MAXHOT} hot pans. Remove one to swap.`;return}arr.push(v)}
+ $("#omsg").textContent="";c.setAttribute("aria-pressed",arr.includes(v));upd()});
+function renderSides(){
+ $("#adds").innerHTML=st.sides.map((r,ri)=>{const s=SIDES.find(x=>x.id===r.id);
+  return `<div class="drow" data-r="${ri}"><select data-f="id" aria-label="Side or sweet"><option value="">Side or sweet…</option>${SIDES.map(x=>`<option value="${x.id}"${r.id===x.id?" selected":""}>${esc(x.n)}</option>`).join("")}</select><select data-f="s" aria-label="Size"${s?"":" disabled"}>${SIDE_SZ.map(([k,n,d])=>`<option value="${k}"${r.s===k?" selected":""}>${n} · ${d}${s?" · "+money(s.p[k]):""}</option>`).join("")}</select><input type="number" data-f="q" min="0" step="1" inputmode="numeric" aria-label="How many" placeholder="Qty" value="${r.q||""}"><button type="button" class="dx" data-x aria-label="Remove this item">×</button></div>`}).join("")+`<button type="button" class="dadd" data-add>+ Add ${st.sides.length?"another":"a"} side or sweet</button>`;
+}
+const sideEdit=e=>{const f=e.target.dataset.f,row=e.target.closest(".drow");if(!f||!row)return;const ri=+row.dataset.r,r=st.sides[ri];if(!r)return;
+ if(f==="id"){if(r.id!==e.target.value){r.id=e.target.value;renderSides();upd();const s=$("#adds").querySelector(`.drow[data-r="${ri}"] select[data-f="s"]`);if(s&&!s.disabled)s.focus()}return}
+ if(f==="q")r.q=Math.max(0,Math.floor(+e.target.value||0));else r.s=e.target.value;upd()};
+$("#adds").addEventListener("input",sideEdit);$("#adds").addEventListener("change",sideEdit);
+$("#adds").addEventListener("click",e=>{if(e.target.closest("[data-add]")){st.sides.push({id:"",s:"M",q:1});renderSides();upd();const s=$("#adds").querySelectorAll(`select[data-f="id"]`);if(s.length)s[s.length-1].focus();return}
+ const x=e.target.closest("[data-x]");if(x){st.sides.splice(+x.closest(".drow").dataset.r,1);renderSides();upd()}});
+function syncAlc(){const on=!!(st.on.bowl||st.on.burrito||st.on.acai||st.on.salad);$("#alcStep").hidden=!on;$("#alc").hidden=!on}
+function renderAlc(){
+ $("#alc").innerHTML=st.alc.map((r,ri)=>{const a=ALC.find(x=>x.id===r.id);
+  return `<div class="drow" data-r="${ri}"><select data-f="id" aria-label="Extra item"><option value="">Choose an extra…</option>${ALC_G.filter(g=>ALC.some(x=>x.g===g&&barOn(x))).map(g=>`<optgroup label="${g}">${ALC.filter(x=>x.g===g).map(x=>`<option value="${esc(x.id)}"${r.id===x.id?" selected":""}>${esc(x.n)}</option>`).join("")}</optgroup>`).join("")}</select><select data-f="s" aria-label="Size"${a?"":" disabled"}>${(a?Object.keys(a.p):["S","M","L"]).map((k,ki)=>`<option value="${k}"${r.s===k?" selected":""}>${a?ALC_SZ[a.t][k]+" · "+money(a.p[k]):["Small","Medium","Large"][ki]}</option>`).join("")}</select><input type="number" data-f="q" min="0" step="1" inputmode="numeric" aria-label="How many" placeholder="Qty" value="${r.q||""}"><button type="button" class="dx" data-x aria-label="Remove this extra">×</button></div>`}).join("")+`<button type="button" class="dadd" data-add>+ Add ${st.alc.length?"another":"an"} extra</button>`;
+}
+const alcEdit=e=>{const f=e.target.dataset.f,row=e.target.closest(".drow");if(!f||!row)return;const ri=+row.dataset.r,r=st.alc[ri];if(!r)return;
+ if(f==="id"){if(r.id!==e.target.value){r.id=e.target.value;const na=ALC.find(x=>x.id===r.id);if(na&&!na.p[r.s])r.s=Object.keys(na.p)[0];renderAlc();upd();const s=$("#alc").querySelector(`.drow[data-r="${ri}"] select[data-f="s"]`);if(s&&!s.disabled)s.focus()}return}
+ if(f==="q")r.q=Math.max(0,Math.floor(+e.target.value||0));else r.s=e.target.value;upd()};
+$("#alc").addEventListener("input",alcEdit);$("#alc").addEventListener("change",alcEdit);
+$("#alc").addEventListener("click",e=>{if(e.target.closest("[data-add]")){st.alc.push({id:"",s:"M",q:1});renderAlc();upd();const s=$("#alc").querySelectorAll(`select[data-f="id"]`);if(s.length)s[s.length-1].focus();return}
+ const x=e.target.closest("[data-x]");if(x){st.alc.splice(+x.closest(".drow").dataset.r,1);renderAlc();upd()}});
+function renderDrinks(){
+ $("#drinks").innerHTML=st.drinks.map((r,ri)=>{const c=DRINKS.find(x=>x.k===r.c);
+  return `<div class="drow" data-r="${ri}"><select data-f="c" aria-label="Drink type"><option value="">Drink type…</option>${DRINKS.map(d=>`<option value="${d.k}"${r.c===d.k?" selected":""}>${esc(d.n)}</option>`).join("")}</select><select data-f="i" aria-label="Which one"${c?"":" disabled"}><option value="-1">${c?"Choose "+esc(c.one)+"…":"Pick a type first"}</option>${c?c.items.map(([n,p],ii)=>`<option value="${ii}"${r.i===ii?" selected":""}>${esc(n)} · ${money(p)}</option>`).join(""):""}</select><input type="number" data-f="q" min="0" step="1" inputmode="numeric" aria-label="How many" placeholder="Qty" value="${r.q||""}"><button type="button" class="dx" data-x aria-label="Remove this drink">×</button></div>`}).join("")+`<button type="button" class="dadd" data-add>+ Add ${st.drinks.length?"another":"a"} drink</button>`;
+}
+const drinkEdit=e=>{const f=e.target.dataset.f,row=e.target.closest(".drow");if(!f||!row)return;const ri=+row.dataset.r,r=st.drinks[ri];if(!r)return;
+ if(f==="c"){if(r.c!==e.target.value){r.c=e.target.value;r.i=-1;renderDrinks();upd();const s=$("#drinks").querySelector(`.drow[data-r="${ri}"] select[data-f="i"]`);if(s&&!s.disabled)s.focus()}return}
+ if(f==="q")r.q=Math.max(0,Math.floor(+e.target.value||0));else r.i=+e.target.value;upd()};
+$("#drinks").addEventListener("input",drinkEdit);$("#drinks").addEventListener("change",drinkEdit);
+$("#drinks").addEventListener("click",e=>{if(e.target.closest("[data-add]")){st.drinks.push({c:"",i:-1,q:st.hc});renderDrinks();upd();const s=$("#drinks").querySelectorAll(`select[data-f="c"]`);if(s.length)s[s.length-1].focus();return}
+ const x=e.target.closest("[data-x]");if(x){st.drinks.splice(+x.closest(".drow").dataset.r,1);renderDrinks();upd()}});
+let raf=0;const upd=()=>{save();syncAlc();cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)};
+const ro=new ResizeObserver(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)});ro.observe(fig);
+
+/* ===== event form & quote ===== */
+let mode="Delivery + quick setup";
+$("#e-mode").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.v;$("#e-mode").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("#addrW").hidden=mode==="Pickup";syncTime();upd()});
+const twoTimes=()=>mode==="Delivery + quick setup"||mode==="Full-service tailored delivery";
+function syncTime(){$("#e-timeL").textContent=mode==="Pickup"?"Pickup time *":"Delivery time *";$("#serveW").hidden=!twoTimes()}
+syncTime();
+$("#e-tax").addEventListener("change",e=>{$("#taxW").hidden=!e.target.checked});
+$("#e-taxdoc").addEventListener("change",e=>{const f=e.target.files[0];certData="";certName="";if(!f)return;if(f.size>8e6){$("#emsg").textContent="That file is over 8 MB. Please upload a smaller PDF or photo.";e.target.value="";return}certName=f.name;const fr=new FileReader();fr.onload=()=>{certData=fr.result};fr.readAsDataURL(f)});
+{const t=new Date();t.setDate(t.getDate()+7);$("#e-date").value=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`}
+const draft=ls.get("revel-cater-ev",{});["name","org","email","phone","addr","notes"].forEach(k=>{if(draft[k])$("#e-"+k).value=draft[k]});
+$("#ev").addEventListener("input",()=>{const d={};["name","org","email","phone","addr","notes"].forEach(k=>d[k]=$("#e-"+k).value);ls.set("revel-cater-ev",d)});
+$("#ev").addEventListener("submit",e=>{
+ e.preventDefault();const v=id=>$(id).value.trim(),m=$("#emsg");
+ const need=[["#e-name","your name"],["#e-email","email"],["#e-phone","phone"],["#e-date","date"],["#e-time",mode==="Pickup"?"pickup time":"delivery time"]];if(twoTimes())need.push(["#e-serve","serve time"]);if(mode!=="Pickup")need.push(["#e-addr","event address"]);
+ const miss=need.find(([s])=>!v(s));if(miss){m.textContent="Please add "+miss[1]+".";$(miss[0]).focus();return}
+ if(!/^\S+@\S+\.\S+$/.test(v("#e-email"))){m.textContent="That email doesn't look right.";$("#e-email").focus();return}
+ if($("#e-tax").checked){if(!v("#e-taxid")){m.textContent="Please add your tax ID number.";$("#e-taxid").focus();return}if(!$("#e-taxdoc").files.length){m.textContent="Please upload your tax-exempt certificate.";$("#e-taxdoc").focus();return}if(!certData){m.textContent="Your certificate is still loading. Try again in a second.";return}}
+ if(!onBars().length&&!sideLines().length&&!alcLines().length&&!drinkLines().length){m.textContent="Choose at least one bar, side or drink.";return}
+ m.textContent="";const est=estimate(),P=plan();
+ const fmtT=t=>new Date("2000-01-01T"+t).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+ const dt=`${new Date(v("#e-date")+"T12:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})} · ${mode==="Pickup"?"Pickup":"Delivery"} ${fmtT(v("#e-time"))}${twoTimes()?` · Serve ${fmtT(v("#e-serve"))}`:""}`;
+ const L=[`CATERING QUOTE REQUEST`,`${v("#e-name")}${v("#e-org")?" · "+v("#e-org"):""}`,`${v("#e-email")} · ${v("#e-phone")}`,`${dt}`,`${mode}${mode!=="Pickup"?" at "+v("#e-addr"):""}`,`Revel location: ${$("#e-loc").value} · Tax-exempt: ${$("#e-tax").checked?`Yes · Tax ID ${v("#e-taxid")} · Certificate: ${($("#e-taxdoc").files[0]||{}).name||"not attached"} (uploaded with this request)`:"No"}`,""];
+ const dsp=[...document.querySelectorAll("#e-disp input:checked")].map(i=>i.value);L.splice(L.length-1,0,`Disposables: ${dsp.length?dsp.join(", "):"none needed"}`);
+ P.forEach(({bar,lane})=>{useSize(bar.size);L.push(`${bar.n.replace(/ · (Small|Medium|Large)$/,"")} · ${(SIZES.find(z=>z.k===bar.size)||SIZES[1]).n}`.toUpperCase());bar.groups.forEach(g=>{const s=st.sel[bar.id][g.k];if(s.length)L.push(`  ${g.k}: ${[...new Set(s)].map(x=>{const c=s.filter(y=>y===x).length,lb=g.kind==="bowlsz"?bowlLbl(x):x;return c>1?lb+" ×"+c:lb}).join(", ")}`)});L.push(`  Pans: `+lane.map(i=>`${i.n} (${i.line}${i.backup?" +"+i.backup:""})`).join("; "),"")});
+ const ad=ADDS.filter(a=>st.adds[a.id]);if(ad.length)L.push("ADD-ONS: "+ad.map(a=>a.n).join(", "),"");
+ const al=alcLines();if(al.length){L.push("À LA CARTE EXTRAS");al.forEach(d=>L.push(`  ${d.q} × ${d.n}`));L.push("")}
+ const sl=sideLines();if(sl.length){L.push("SIDES & SWEETS");sl.forEach(d=>L.push(`  ${d.q} × ${d.n}`));L.push("")}
+ const dl=drinkLines();if(dl.length){L.push("DRINKS");dl.forEach(d=>L.push(`  ${d.q} × ${d.n}`));L.push("")}
+ est.lines.forEach(([n,v])=>L.push(`  ${n}: ${v==null?"TBD":money(v)}`));L.push(`Total: ${money(est.sub)}${est.lines.some(l=>l[1]==null)?" + service charge TBD":""} (before tax)`);
+ if(v("#e-notes"))L.push("","Notes: "+v("#e-notes"));
+ const txt=L.join("\n"),sub=encodeURIComponent(`Catering quote: ${v("#e-org")||v("#e-name")} · ${st.hc} guests`);
+ const tx=$("#e-tax").checked;
+ postHook(QUOTE_HOOK,{name:v("#e-name"),org:v("#e-org"),email:v("#e-email"),phone:v("#e-phone"),quote:txt,tax:tx?"1":"",taxid:tx?v("#e-taxid"):"",certname:tx?certName:"",cert:tx?certData:""});
+ $("#out").innerHTML=`<div class="done"><b>Your quote request was sent to Revel</b><span>We'll reply with a final quote and a Toast invoice${tx?", and your tax-exempt certificate came through with it":""}. A confirmation tab may open; you can close it. If it showed an error, copy the request below and email it to ${REVEL_EMAIL}.</span><textarea id="qt" readonly aria-label="Quote request text">${esc(txt)}</textarea><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn bl" type="button" id="cp">Copy request</button><a class="btn pk" style="display:inline-flex;align-items:center;text-decoration:none" href="mailto:${REVEL_EMAIL}?subject=${sub}&body=${encodeURIComponent(txt)}">Open in email</a></div><span>Email: <b>${REVEL_EMAIL}</b></span></div>`;
+ $("#cp").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(txt);$("#cp").textContent="Copied"}catch(err){$("#qt").select();$("#cp").textContent="Selected, press copy"}});
+ $("#out").scrollIntoView({block:"nearest",behavior:"smooth"});
+});
+
+syncOn();if(!st.inst.some(i=>i.k===st.tab))st.tab=(st.inst[0]||{}).k;useActive();renderBars();renderOpts();renderSides();renderAlc();syncAlc();renderDrinks();draw();
+}
+</script>
+</body></html>
