@@ -600,6 +600,7 @@ $("#e-taxdoc").addEventListener("change",e=>{const f=e.target.files[0];certData=
   const nm=q.match(/^\s*(\d+[A-Za-z]?)\s+(.{2,})$/);
   if(!ps.length&&nm){ps=(await get(`https://photon.komoot.io/api/?q=${encodeURIComponent(nm[2])}&limit=8&lang=en&lat=38.62&lon=-90.33&zoom=11&location_bias_scale=0.1`+BB)).filter(p=>p.osm_key==="highway"||p.street).map(p=>p.osm_key==="highway"?{...p,housenumber:nm[1]}:p);if(my!==seq)return}
   if(!ps.length){ps=await get(base);if(my!==seq)return}
+  if(nm)ps=ps.map(p=>p.osm_key==="highway"&&!p.housenumber?{...p,housenumber:nm[1]}:p);
   const seen=new Set();opts=ps.filter(p=>(p.countrycode||"").toUpperCase()==="US").map(fmt).filter(o=>o.full&&!seen.has(o.full)&&seen.add(o.full)).slice(0,5);sel=-1;show()}catch(err){opts=[];close()}},250)});
  inp.addEventListener("keydown",e=>{if(box.hidden)return;if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();sel=(sel+(e.key==="ArrowDown"?1:-1)+opts.length)%opts.length;show();inp.setAttribute("aria-activedescendant","ao"+sel)}else if(e.key==="Enter"&&sel>=0){e.preventDefault();pick(sel)}else if(e.key==="Escape")close()});
  box.addEventListener("mousedown",e=>e.preventDefault());
