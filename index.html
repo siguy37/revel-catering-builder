@@ -438,11 +438,14 @@ function draw(){
  });
  /* step 4: salads, wraps, sides & sweets get their own table, one pan per order (up to 4 of each) */
  const sl=(Array.isArray(st.sides)?st.sides:[]).filter(r=>r.q>0).map(r=>({r,s:SIDES.find(x=>x.id===r.id)})).filter(o=>o.s&&szOf(o.s).some(z=>z[0]===o.r.s));
- if(sl.length){newT("Salads, wraps, sides & sweets");const sb={n:"Salads, wraps, sides & sweets",bid:"sides"};
+ const dl=(Array.isArray(st.drinks)?st.drinks:[]).filter(r=>r.q>0).map(r=>{const c=DRINKS.find(x=>x.k===r.c);return c&&c.items[r.i]?{r,c,n:c.items[r.i][0]}:null}).filter(Boolean);
+ if(sl.length||dl.length){const tn=sl.length&&dl.length?"Salads, wraps, sides, sweets & drinks":sl.length?"Salads, wraps, sides & sweets":"Drinks";newT(tn);const sb={n:tn,bid:"sides"};
   sl.forEach(({r,s})=>{const lab=szOf(s).find(x=>x[0]===r.s)[1];
    const pw=/full pan/.test(lab)?20:/½ pan/.test(lab)?10:/⅓ pan/.test(lab)?6.6:s.g==="Catering wraps"?14:({S:6.6,SP:6.6,M:10,MP:10,L:20,LP:20}[r.s]||10);
    const per=/2 full pans/.test(lab)?2:1,nq=Math.min(r.q,4);
-   for(let c=0;c<nq*per;c++){num++;const it={n:s.n,kind:"side",por:0,line:lab.replace(/^(Small|Medium|Large)( with protein)? · /,"")+(r.q>1?` · ${Math.floor(c/per)+1} of ${r.q}`:"")+(per>1?` · pan ${c%per+1} of ${per}`:""),backup:0};keyRows.push({k:num,it,bar:sb});put({type:"pan",w:pw,it,k:num})}});}
+   for(let c=0;c<nq*per;c++){num++;const it={n:s.n,kind:"side",por:0,line:lab.replace(/^(Small|Medium|Large)( with protein)? · /,"")+(r.q>1?` · ${Math.floor(c/per)+1} of ${r.q}`:"")+(per>1?` · pan ${c%per+1} of ${per}`:""),backup:0};keyRows.push({k:num,it,bar:sb});put({type:"pan",w:pw,it,k:num})}});
+  /* drinks: one ice tub per drink, sized by how many */
+  dl.forEach(({r,c,n})=>{num++;const it={n,kind:"drink",por:r.q,line:`${r.q} × ${c.one} · ice tub`,backup:0};keyRows.push({k:num,it,bar:sb});put({type:"add",w:Math.min(22,10+r.q/6),a:{t:"tub",id:c.k==="water"?"water":c.k==="refresh"?"refresh":"mix",n},k:num})});}
  const adds=ADDS.filter(a=>st.adds[a.id]);
  
  tables.forEach(t=>{const L=t.used+2;t.ft=[6,8,10,12,16,20,24].find(f=>f*12>=L)||Math.ceil(L/12);t.len=t.ft*12});
