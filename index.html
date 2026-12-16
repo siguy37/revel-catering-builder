@@ -90,6 +90,12 @@ h1,h2,h3,p{margin:0}button,input,select,textarea{font:inherit;color:inherit}
 input[type=text],input[type=email],input[type=tel],input[type=date],input[type=time],select,textarea{font-size:16px;min-height:46px;padding:8px 12px;border:2px solid var(--ink);background:var(--card);border-radius:0;width:100%}
 textarea{min-height:80px;resize:vertical}
 .dsp{display:flex;flex-wrap:wrap;gap:0 20px}
+.ac{position:relative}
+.acl{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--card);border:2px solid var(--ink);border-top:0;max-height:260px;overflow:auto;box-shadow:0 8px 18px rgba(0,0,0,.15)}
+.acl button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;font-size:15px;line-height:1.3}
+.acl button small{display:block;color:var(--mut);font-size:13px}
+.acl button:hover,.acl button[aria-selected=true]{background:var(--zebra)}
+.acl .acf{padding:6px 12px;font-size:11px;color:var(--mut)}
 input[type=file]{font-size:15px;min-height:46px;padding:8px;border:2px dashed var(--ink);background:var(--card);width:100%}
 .check{display:flex;align-items:center;gap:10px;font-weight:600;min-height:44px}.check input{width:22px;height:22px;accent-color:var(--pink)}
 .btn{min-height:46px;padding:0 18px;border:2px solid var(--ink);background:var(--card);font-family:Oswald,sans-serif;font-weight:700;font-size:16px;letter-spacing:.04em;cursor:pointer;text-transform:uppercase}
@@ -139,7 +145,7 @@ input[type=file]{font-size:15px;min-height:46px;padding:8px;border:2px dashed va
   <div class="fld"><label class="lb" for="e-time" id="e-timeL">Delivery time *</label><input type="time" id="e-time" value="11:30"></div>
   <div class="fld" id="serveW"><label class="lb" for="e-serve">Serve time *</label><input type="time" id="e-serve" value="12:00"></div>
   <div class="fld full"><span class="lb">Service</span><div class="seg" id="e-mode"><button type="button" data-v="Pickup" aria-pressed="false">Pickup</button><button type="button" data-v="Delivery drop-off" aria-pressed="false">Delivery drop-off</button><button type="button" data-v="Delivery + quick setup" aria-pressed="true">Delivery + quick setup</button><button type="button" data-v="Full-service tailored delivery" aria-pressed="false">Full-service tailored delivery</button></div></div>
-  <div class="fld full" id="addrW"><label class="lb" for="e-addr">Event address *</label><input type="text" id="e-addr" maxlength="160" autocomplete="street-address" placeholder="Venue, street, city, ZIP"></div>
+  <div class="fld full" id="addrW"><label class="lb" for="e-addr">Event address *</label><div class="ac"><input type="text" id="e-addr" maxlength="160" autocomplete="off" placeholder="Start typing the venue or street address" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addrL"><div class="acl" id="addrL" role="listbox" hidden></div></div></div>
   <div class="fld"><label class="lb" for="e-loc">Revel location</label><select id="e-loc"><option>Maplewood</option><option>Brentwood</option><option>Kirkwood</option></select></div>
   <div class="fld" style="align-self:end"><label class="check"><input type="checkbox" id="e-tax"> We're tax-exempt</label></div>
   <div class="fld full" id="taxW" hidden><div class="grid2"><div class="fld"><label class="lb" for="e-taxid">Tax ID number *</label><input type="text" id="e-taxid" maxlength="40" autocomplete="off"></div><div class="fld"><label class="lb" for="e-taxdoc">Tax-exempt certificate *</label><input type="file" id="e-taxdoc" accept=".pdf,image/*"></div></div><p class="mut" style="margin-top:6px">Your certificate goes to Revel with your quote request (PDF or photo, up to 8 MB).</p></div>
@@ -575,6 +581,18 @@ syncTime();
 $("#e-tax").addEventListener("change",e=>{$("#taxW").hidden=!e.target.checked});
 $("#e-taxdoc").addEventListener("change",e=>{const f=e.target.files[0];certData="";certName="";if(!f)return;if(f.size>8e6){$("#emsg").textContent="That file is over 8 MB. Please upload a smaller PDF or photo.";e.target.value="";return}certName=f.name;const fr=new FileReader();fr.onload=()=>{certData=fr.result};fr.readAsDataURL(f)});
 {const t=new Date();t.setDate(t.getDate()+7);$("#e-date").value=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`}
+/* event address suggestions: Photon (OpenStreetMap), favoring the St. Louis area; quietly does nothing if the lookup can't be reached */
+{const inp=$("#e-addr"),box=$("#addrL");let t=0,seq=0,opts=[],sel=-1;
+ const ST={Missouri:"MO",Illinois:"IL",Kansas:"KS",Iowa:"IA",Arkansas:"AR",Kentucky:"KY",Tennessee:"TN",Oklahoma:"OK",Nebraska:"NE",Indiana:"IN"};
+ const close=()=>{box.hidden=true;inp.setAttribute("aria-expanded","false");sel=-1};
+ const fmt=p=>{const street=[p.housenumber,p.street].filter(Boolean).join(" ");const place=p.name&&p.name!==p.street&&p.name!==street?p.name:"";const st=ST[p.state]||p.state||"";const line2=[p.city||p.district||p.county,[st,p.postcode].filter(Boolean).join(" ")].filter(Boolean).join(", ");const main=place||street||p.name||"";const sub=place?[street,line2].filter(Boolean).join(", "):line2;return {main,sub,full:[place,street,line2].filter(Boolean).join(", ")}};
+ const show=()=>{if(!opts.length){close();return}box.innerHTML=opts.map((o,i)=>`<button type="button" role="option" id="ao${i}" aria-selected="${i===sel}" data-i="${i}">${esc(o.main)}${o.sub?`<small>${esc(o.sub)}</small>`:""}</button>`).join("")+`<div class="acf">Address suggestions © OpenStreetMap</div>`;box.hidden=false;inp.setAttribute("aria-expanded","true")};
+ const pick=i=>{const o=opts[i];if(!o)return;inp.value=o.full;close();inp.dispatchEvent(new Event("input",{bubbles:true}))};
+ inp.addEventListener("input",e=>{if(!e.isTrusted)return;clearTimeout(t);const q=inp.value.trim();if(q.length<3){opts=[];close();return}t=setTimeout(async()=>{const my=++seq;try{const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=38.62&lon=-90.33&lang=en`);const j=await r.json();if(my!==seq)return;const seen=new Set();opts=(j.features||[]).map(f=>f.properties||{}).filter(p=>(p.countrycode||"").toUpperCase()==="US").map(fmt).filter(o=>o.full&&!seen.has(o.full)&&seen.add(o.full)).slice(0,5);sel=-1;show()}catch(err){opts=[];close()}},250)});
+ inp.addEventListener("keydown",e=>{if(box.hidden)return;if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();sel=(sel+(e.key==="ArrowDown"?1:-1)+opts.length)%opts.length;show();inp.setAttribute("aria-activedescendant","ao"+sel)}else if(e.key==="Enter"&&sel>=0){e.preventDefault();pick(sel)}else if(e.key==="Escape")close()});
+ box.addEventListener("mousedown",e=>e.preventDefault());
+ box.addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b)pick(+b.dataset.i)});
+ inp.addEventListener("blur",()=>setTimeout(close,120));}
 const draft=ls.get("revel-cater-ev",{});["name","org","email","phone","addr","notes"].forEach(k=>{if(draft[k])$("#e-"+k).value=draft[k]});
 $("#ev").addEventListener("input",()=>{const d={};["name","org","email","phone","addr","notes"].forEach(k=>d[k]=$("#e-"+k).value);ls.set("revel-cater-ev",d)});
 $("#ev").addEventListener("submit",e=>{
