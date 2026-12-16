@@ -444,8 +444,8 @@ function draw(){
    const pw=/full pan/.test(lab)?20:/½ pan/.test(lab)?10:/⅓ pan/.test(lab)?6.6:s.g==="Catering wraps"?14:({S:6.6,SP:6.6,M:10,MP:10,L:20,LP:20}[r.s]||10);
    const per=/2 full pans/.test(lab)?2:1,nq=Math.min(r.q,4);
    for(let c=0;c<nq*per;c++){num++;const it={n:s.n,kind:"side",por:0,line:lab.replace(/^(Small|Medium|Large)( with protein)? · /,"")+(r.q>1?` · ${Math.floor(c/per)+1} of ${r.q}`:"")+(per>1?` · pan ${c%per+1} of ${per}`:""),backup:0};keyRows.push({k:num,it,bar:sb});put({type:"pan",w:pw,it,k:num})}});
-  /* drinks: one ice tub per drink, sized by how many */
-  dl.forEach(({r,c,n})=>{num++;const it={n,kind:"drink",por:r.q,line:`${r.q} × ${c.one} · ice tub`,backup:0};keyRows.push({k:num,it,bar:sb});put({type:"add",w:Math.min(22,10+r.q/6),a:{t:"tub",id:c.k==="water"?"water":c.k==="refresh"?"refresh":"mix",n},k:num})});}
+  /* drinks: bottles and cups set right on the table, one group per drink */
+  dl.forEach(({r,c,n})=>{num++;const it={n,kind:"drink",por:r.q,line:`${r.q} × ${c.one}`,backup:0};keyRows.push({k:num,it,bar:sb});const shown=Math.min(r.q,40),rows=4,cols=Math.ceil(shown/rows);put({type:"drinks",w:Math.max(4,cols*2.8),q:shown,rows,ck:c.k,k:num})});}
  const adds=ADDS.filter(a=>st.adds[a.id]);
  
  tables.forEach(t=>{const L=t.used+2;t.ft=[6,8,10,12,16,20,24].find(f=>f*12>=L)||Math.ceil(L/12);t.len=t.ft*12});
@@ -475,6 +475,7 @@ function draw(){
  else{const cw=D,ch=bowl?cw:D*.8,iw=cw*.78,ih=ch*(bowl?.78:.74),rr=bowl?.14:.22;svg+=`<rect x="${cx-cw/2}" y="${cy-ch/2}" width="${cw}" height="${ch}" rx="${cw*rr}" fill="#fff" stroke="#9aa3a8"/><rect x="${cx-iw/2}" y="${cy-ih/2}" width="${iw}" height="${ih}" rx="${iw*rr*.9}" fill="${c}"/>`}}svg+=badge(x+w/2,mid,o.k,s);yy-=hs[ii]})}
    else if(sl.type==="cups"){const it=sl.it,L=cupLay(it),c=COL[it.n]||"#9bbf4a",step=(L.d+.4)*s;for(let i=0;i<L.n;i++){const col=i%L.cols,row=Math.floor(i/L.cols),cx=x+.2*s+(col+.5)*step,cy=py+ph/2+(L.rows===2?(row-.5)*step:0);const cw=L.d*s,ch=L.d*s*.8,iw=cw*.78,ih=ch*.74;svg+=`<rect x="${cx-cw/2}" y="${cy-ch/2}" width="${cw}" height="${ch}" rx="${cw*.22}" fill="#fff" stroke="#9aa3a8"/><rect x="${cx-iw/2}" y="${cy-ih/2}" width="${iw}" height="${ih}" rx="${iw*.2}" fill="${c}"/>`}svg+=badge(x+w/2,py+ph/2,sl.k,s)}
    else if(sl.type==="add")svg+=addDraw(x,py,w,ph,sl.a,sl.k,s);
+   else if(sl.type==="drinks"){const cols=Math.ceil(sl.q/sl.rows),dx=w/cols,dy=ph/sl.rows,rr=Math.min(dx,dy)/2-.6,fill={water:"#e3f1f6",refresh:"#e0457a",smoothie:"#c9579a",juice:"#8bc34a",soft:"#f39c12"}[sl.ck]||"#9bbf4a";for(let i=0;i<sl.q;i++){const cx=x+dx*(Math.floor(i/sl.rows)+.5),cy=py+dy*(i%sl.rows+.5);svg+=`<circle cx="${cx}" cy="${cy}" r="${rr}" fill="${fill}" stroke="#6b747a" stroke-width=".8"/><circle cx="${cx}" cy="${cy}" r="${rr*.4}" fill="#fff" opacity=".7"/>`}svg+=badge(x+w/2,py+ph/2,sl.k,s)}
    cx+=w+GAP*s;
   });
  });
