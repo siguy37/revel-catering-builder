@@ -123,7 +123,7 @@ input[type=file]{font-size:15px;min-height:46px;padding:8px;border:2px dashed va
  <div class="step" id="alcStep"><div class="dot"><small>STEP</small><b>3</b></div><h2>À la carte extras</h2><span>(extra bases, proteins, sauces, toppings)</span></div>
  <div id="alc"></div>
 
- <div class="step"><div class="dot"><small>STEP</small><b>4</b></div><h2>Sides & sweets</h2><span>(item, size, how many)</span></div>
+ <div class="step"><div class="dot"><small>STEP</small><b>4</b></div><h2>Salads, wraps, sides & sweets</h2><span>(item, size, how many)</span></div>
  <div class="adds" id="adds"></div>
 
  <div class="step"><div class="dot"><small>STEP</small><b>5</b></div><h2>Drinks</h2><span>(type, flavor, how many)</span></div>
@@ -244,15 +244,30 @@ const BARS=[
 const ADDS=[];
 /* ===== SIDES & SWEETS: price per Small / Medium / Large (Cauli-Tots from the catering menu; others are placeholders: set your real ones) ===== */
 const SIDE_SZ=[["S","Small","serves ~10"],["M","Medium","serves ~20"],["L","Large","serves ~40"]];
+/* catering salads & wraps: sizes and prices from the Toast catering menu (Catering Salads / Catering Wraps) */
+const SAL_SZ=b=>[["S","Small",16+b],["SP","Small with protein",24+b],["M","Medium",32+b],["MP","Medium with protein",47+b],["L","Large",64+b],["LP","Large with protein",94+b]];
+const WRAP_SZ=b=>[["P","Platter · 6 whole wheat wraps, cut in half",65+b]];
 const SIDES=[
- {id:"tots",n:"Cauli-Tots",p:{S:25,M:50,L:100}},
+ {id:"sal-kale",g:"Catering salads",n:"Kale Caesar Salad",sz:SAL_SZ(0)},
+ {id:"sal-roots",g:"Catering salads",n:"Righteous Roots Salad",sz:SAL_SZ(0)},
+ {id:"sal-miso",g:"Catering salads",n:"Miso Sesame Salad",sz:SAL_SZ(0)},
+ {id:"sal-grain",g:"Catering salads",n:"Grain-Go Salad",sz:SAL_SZ(0)},
+ {id:"sal-blt",g:"Catering salads",n:"West Coast BLT Salad",sz:SAL_SZ(10)},
+ {id:"sal-berry",g:"Catering salads",n:"Berry Balsamic Salad",sz:SAL_SZ(0)},
+ {id:"wrap-kale",g:"Catering wraps",n:"Kale Caesar Wraps",sz:WRAP_SZ(0)},
+ {id:"wrap-roots",g:"Catering wraps",n:"Righteous Roots Wraps",sz:WRAP_SZ(0)},
+ {id:"wrap-miso",g:"Catering wraps",n:"Miso Sesame Wraps",sz:WRAP_SZ(0)},
+ {id:"wrap-grain",g:"Catering wraps",n:"Grain-Go Wraps",sz:WRAP_SZ(0)},
+ {id:"wrap-blt",g:"Catering wraps",n:"West Coast BLT Wraps",sz:WRAP_SZ(10)},
+ {id:"tots",g:"Sides & sweets",n:"Cauli-Tots (with ketchup)",sz:[["S","Small · 25 tots",25],["M","Medium · 50 tots",50],["L","Large · 100 tots",100]]},
  {id:"queso",n:"Cottage Cheese Queso & Chips",p:{S:25,M:50,L:100}},
- {id:"fruit",n:"Fresh Fruit Bowl",p:{S:30,M:60,L:120}},
+ {id:"fruit",g:"Sides & sweets",n:"Fresh Fruit",sz:[["S","Small · ⅓ pan",30],["M","Medium · ½ pan",60],["L","Large · full pan",120]]},
  {id:"brownie",n:"Black Bean Vegan Brownies",p:{S:30,M:60,L:120}},
  {id:"cookie",n:"Paleo Cookies",p:{S:30,M:60,L:120}},
  {id:"birdie",n:"Birdie Balls",p:{S:30,M:60,L:120}}
 ];
-const sideLines=()=>(Array.isArray(st.sides)?st.sides:[]).map(r=>{const s=SIDES.find(x=>x.id===r.id),z=SIDE_SZ.find(x=>x[0]===r.s);return s&&z&&r.q>0?{n:`${s.n} (${z[1]})`,p:s.p[r.s],q:r.q}:null}).filter(Boolean);
+const szOf=s=>s.sz||SIDE_SZ.map(([k,n,d])=>[k,`${n} · ${d}`,s.p[k]]);
+const sideLines=()=>(Array.isArray(st.sides)?st.sides:[]).map(r=>{const s=SIDES.find(x=>x.id===r.id),z=s&&szOf(s).find(x=>x[0]===r.s);return s&&z&&r.q>0?{n:`${s.n} (${z[1]}${r.sc&&s.g!=="Sides & sweets"?` · sauce ${r.sc}`:""})`,p:z[2],q:r.q}:null}).filter(Boolean);
 /* ===== À LA CARTE EXTRAS: sizes and prices from the Toast catering menu (A La Cart Build a Bowl Options) ===== */
 const ALC_SZ={pan:{S:"Small · 32 oz",M:"Medium · 64 oz",L:"Large · 128 oz"},cup:{S:"Small · 8 oz",M:"Medium · 16 oz",L:"Large · 32 oz"}};
 const ALC=[],ALC_G=["Bases","Veggies","Proteins","Sauces","Toppings"];
@@ -514,10 +529,12 @@ $("#opts").addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)
  $("#omsg").textContent="";c.setAttribute("aria-pressed",arr.includes(v));upd()});
 function renderSides(){
  $("#adds").innerHTML=st.sides.map((r,ri)=>{const s=SIDES.find(x=>x.id===r.id);
-  return `<div class="drow" data-r="${ri}"><select data-f="id" aria-label="Side or sweet"><option value="">Side or sweet…</option>${SIDES.map(x=>`<option value="${x.id}"${r.id===x.id?" selected":""}>${esc(x.n)}</option>`).join("")}</select><select data-f="s" aria-label="Size"${s?"":" disabled"}>${SIDE_SZ.map(([k,n,d])=>`<option value="${k}"${r.s===k?" selected":""}>${n} · ${d}${s?" · "+money(s.p[k]):""}</option>`).join("")}</select><input type="number" data-f="q" min="0" step="1" inputmode="numeric" aria-label="How many" placeholder="Qty" value="${r.q||""}"><button type="button" class="dx" data-x aria-label="Remove this item">×</button></div>`}).join("")+`<button type="button" class="dadd" data-add>+ Add ${st.sides.length?"another":"a"} side or sweet</button>`;
+  const grps=[...new Set(SIDES.map(x=>x.g||"Sides & sweets"))],leafy=s&&s.g&&s.g!=="Sides & sweets";
+  return `<div class="drow" data-r="${ri}"><select data-f="id" aria-label="Item"><option value="">Choose an item…</option>${grps.map(gn=>`<optgroup label="${esc(gn)}">${SIDES.filter(x=>(x.g||"Sides & sweets")===gn).map(x=>`<option value="${x.id}"${r.id===x.id?" selected":""}>${esc(x.n)}</option>`).join("")}</optgroup>`).join("")}</select><select data-f="s" aria-label="Size"${s?"":" disabled"}>${(s?szOf(s):SIDE_SZ.map(([k,n,d])=>[k,`${n} · ${d}`,null])).map(([k,n,p])=>`<option value="${k}"${r.s===k?" selected":""}>${esc(n)}${p!=null?" · "+money(p):""}</option>`).join("")}</select><input type="number" data-f="q" min="0" step="1" inputmode="numeric" aria-label="How many" placeholder="Qty" value="${r.q||""}"><button type="button" class="dx" data-x aria-label="Remove this item">×</button>${leafy?`<select data-f="sc" aria-label="Sauce" style="grid-column:1/-1"><option value="mixed in"${r.sc!=="on the side"?" selected":""}>Sauce mixed in</option><option value="on the side"${r.sc==="on the side"?" selected":""}>Sauce on the side</option></select>`:""}</div>`}).join("")+`<button type="button" class="dadd" data-add>+ Add ${st.sides.length?"another":"a"} salad, wrap, side or sweet</button>`;
 }
 const sideEdit=e=>{const f=e.target.dataset.f,row=e.target.closest(".drow");if(!f||!row)return;const ri=+row.dataset.r,r=st.sides[ri];if(!r)return;
- if(f==="id"){if(r.id!==e.target.value){r.id=e.target.value;renderSides();upd();const s=$("#adds").querySelector(`.drow[data-r="${ri}"] select[data-f="s"]`);if(s&&!s.disabled)s.focus()}return}
+ if(f==="sc"){r.sc=e.target.value;upd();return}
+ if(f==="id"){if(r.id!==e.target.value){r.id=e.target.value;const ns=SIDES.find(x=>x.id===r.id);if(ns){const ks=szOf(ns).map(x=>x[0]);if(!ks.includes(r.s))r.s=ks.includes("M")?"M":ks[0]}if(ns&&ns.g&&ns.g!=="Sides & sweets"&&!r.sc)r.sc="mixed in";renderSides();upd();const s=$("#adds").querySelector(`.drow[data-r="${ri}"] select[data-f="s"]`);if(s&&!s.disabled)s.focus()}return}
  if(f==="q")r.q=Math.max(0,Math.floor(+e.target.value||0));else r.s=e.target.value;upd()};
 $("#adds").addEventListener("input",sideEdit);$("#adds").addEventListener("change",sideEdit);
 $("#adds").addEventListener("click",e=>{if(e.target.closest("[data-add]")){st.sides.push({id:"",s:"M",q:1});renderSides();upd();const s=$("#adds").querySelectorAll(`select[data-f="id"]`);if(s.length)s[s.length-1].focus();return}
