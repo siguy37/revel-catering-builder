@@ -270,7 +270,7 @@ const SIDES=[
  {id:"birdie",g:"Sides & sweets",n:"Birdie Balls",sz:SWEET_SZ(24,2)}
 ];
 const szOf=s=>s.sz||SIDE_SZ.map(([k,n,d])=>[k,`${n} · ${d}`,s.p[k]]);
-const sideLines=()=>(Array.isArray(st.sides)?st.sides:[]).map(r=>{const s=SIDES.find(x=>x.id===r.id),z=s&&szOf(s).find(x=>x[0]===r.s);return s&&z&&r.q>0?{n:`${s.n} (${z[1]}${s.g==="Catering salads"?" · sauce mixed in":r.sc&&s.g==="Catering wraps"?` · sauce ${r.sc}`:""})`,p:z[2],q:r.q}:null}).filter(Boolean);
+const sideLines=()=>(Array.isArray(st.sides)?st.sides:[]).map(r=>{const s=SIDES.find(x=>x.id===r.id),z=s&&szOf(s).find(x=>x[0]===r.s);return s&&z&&r.q>0?{n:`${s.n} (${z[1]}${s.g==="Catering salads"||s.g==="Catering wraps"?" · sauce mixed in":""})`,p:z[2],q:r.q}:null}).filter(Boolean);
 /* ===== À LA CARTE EXTRAS: sizes and prices from the Toast catering menu (A La Cart Build a Bowl Options) ===== */
 const ALC_SZ={pan:{S:"Small · 32 oz",M:"Medium · 64 oz",L:"Large · 128 oz"},cup:{S:"Small · 8 oz",M:"Medium · 16 oz",L:"Large · 32 oz"}};
 const ALC=[],ALC_G=["Bases","Veggies","Proteins","Sauces","Toppings"];
@@ -532,12 +532,12 @@ $("#opts").addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)
  $("#omsg").textContent="";c.setAttribute("aria-pressed",arr.includes(v));upd()});
 function renderSides(){
  $("#adds").innerHTML=st.sides.map((r,ri)=>{const s=SIDES.find(x=>x.id===r.id);
-  const grps=[...new Set(SIDES.map(x=>x.g||"Sides & sweets"))],leafy=s&&s.g==="Catering wraps";
+  const grps=[...new Set(SIDES.map(x=>x.g||"Sides & sweets"))],leafy=false;
   return `<div class="drow" data-r="${ri}"><select data-f="id" aria-label="Item"><option value="">Choose an item…</option>${grps.map(gn=>`<optgroup label="${esc(gn)}">${SIDES.filter(x=>(x.g||"Sides & sweets")===gn).map(x=>`<option value="${x.id}"${r.id===x.id?" selected":""}>${esc(x.n)}</option>`).join("")}</optgroup>`).join("")}</select><select data-f="s" aria-label="Size"${s?"":" disabled"}>${(s?szOf(s):SIDE_SZ.map(([k,n,d])=>[k,`${n} · ${d}`,null])).map(([k,n,p])=>`<option value="${k}"${r.s===k?" selected":""}>${esc(n)}${p!=null?" · "+money(p):""}</option>`).join("")}</select><input type="number" data-f="q" min="0" step="1" inputmode="numeric" aria-label="How many" placeholder="Qty" value="${r.q||""}"><button type="button" class="dx" data-x aria-label="Remove this item">×</button>${leafy?`<select data-f="sc" aria-label="Sauce" style="grid-column:1/-1"><option value="mixed in"${r.sc!=="on the side"?" selected":""}>Sauce mixed in</option><option value="on the side"${r.sc==="on the side"?" selected":""}>Sauce on the side</option></select>`:""}</div>`}).join("")+`<button type="button" class="dadd" data-add>+ Add ${st.sides.length?"another":"a"} salad, wrap, side or sweet</button>`;
 }
 const sideEdit=e=>{const f=e.target.dataset.f,row=e.target.closest(".drow");if(!f||!row)return;const ri=+row.dataset.r,r=st.sides[ri];if(!r)return;
  if(f==="sc"){r.sc=e.target.value;upd();return}
- if(f==="id"){if(r.id!==e.target.value){r.id=e.target.value;const ns=SIDES.find(x=>x.id===r.id);if(ns){const ks=szOf(ns).map(x=>x[0]);if(!ks.includes(r.s))r.s=ks.includes("M")?"M":ks[0]}if(ns&&ns.g==="Catering wraps"&&!r.sc)r.sc="mixed in";renderSides();upd();const s=$("#adds").querySelector(`.drow[data-r="${ri}"] select[data-f="s"]`);if(s&&!s.disabled)s.focus()}return}
+ if(f==="id"){if(r.id!==e.target.value){r.id=e.target.value;const ns=SIDES.find(x=>x.id===r.id);if(ns){const ks=szOf(ns).map(x=>x[0]);if(!ks.includes(r.s))r.s=ks.includes("M")?"M":ks[0]}renderSides();upd();const s=$("#adds").querySelector(`.drow[data-r="${ri}"] select[data-f="s"]`);if(s&&!s.disabled)s.focus()}return}
  if(f==="q")r.q=Math.max(0,Math.floor(+e.target.value||0));else r.s=e.target.value;upd()};
 $("#adds").addEventListener("input",sideEdit);$("#adds").addEventListener("change",sideEdit);
 $("#adds").addEventListener("click",e=>{if(e.target.closest("[data-add]")){st.sides.push({id:"",s:"M",q:1});renderSides();upd();const s=$("#adds").querySelectorAll(`select[data-f="id"]`);if(s.length)s[s.length-1].focus();return}
