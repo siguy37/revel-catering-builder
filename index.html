@@ -246,6 +246,8 @@ const ADDS=[];
 const SIDE_SZ=[["S","Small","serves ~10"],["M","Medium","serves ~20"],["L","Large","serves ~40"]];
 /* catering salads & wraps: sizes and prices from the Toast catering menu (Catering Salads / Catering Wraps) */
 const SAL_SZ=b=>[["S","Small",16+b],["SP","Small with protein",24+b],["M","Medium",32+b],["MP","Medium with protein",47+b],["L","Large",64+b],["LP","Large with protein",94+b]];
+/* sweets are priced by the piece (Toast prices) and come in a 1/3, 1/2 or full pan */
+const SWEET_SZ=(n,each)=>[["S",`Small · ${n} pieces · ⅓ pan`,+(n*each).toFixed(2)],["M",`Medium · ${n*2} pieces · ½ pan`,+(n*2*each).toFixed(2)],["L",`Large · ${n*4} pieces · full pan`,+(n*4*each).toFixed(2)]];
 const WRAP_SZ=b=>[["P","Platter · 6 whole wheat wraps, cut in half",65+b]];
 const SIDES=[
  {id:"sal-kale",g:"Catering salads",n:"Kale Caesar Salad",sz:SAL_SZ(0)},
@@ -262,9 +264,10 @@ const SIDES=[
  {id:"tots",g:"Sides & sweets",n:"Cauli-Tots",sz:[["S","Small · 25 tots",25],["M","Medium · 50 tots",50],["L","Large · 100 tots",100]]},
  {id:"queso",g:"Sides & sweets",n:"Cottage Cheese Queso & Chips",sz:[["S","Small · ½ pan chips + 16 oz queso",25],["M","Medium · full pan chips + 32 oz queso",50],["L","Large · 2 full pans chips + 2 × 32 oz queso",100]]},
  {id:"fruit",g:"Sides & sweets",n:"Fresh Fruit",sz:[["S","Small · ⅓ pan",30],["M","Medium · ½ pan",60],["L","Large · full pan",120]]},
- {id:"brownie",n:"Black Bean Vegan Brownies",p:{S:30,M:60,L:120}},
- {id:"cookie",n:"Paleo Cookies",p:{S:30,M:60,L:120}},
- {id:"birdie",n:"Birdie Balls",p:{S:30,M:60,L:120}}
+ {id:"brownie",g:"Sides & sweets",n:"Black Bean Vegan Brownies",sz:SWEET_SZ(12,4.99)},
+ {id:"cookie",g:"Sides & sweets",n:"Paleo Cookies",sz:SWEET_SZ(12,4.99)},
+ {id:"muffin",g:"Sides & sweets",n:"GF Banana Muffins",sz:SWEET_SZ(12,4.99)},
+ {id:"birdie",g:"Sides & sweets",n:"Birdie Balls",sz:[["S","Small · 24 pieces · ⅓ pan",30],["M","Medium · 48 pieces · ½ pan",60],["L","Large · 96 pieces · full pan",120]]}
 ];
 const szOf=s=>s.sz||SIDE_SZ.map(([k,n,d])=>[k,`${n} · ${d}`,s.p[k]]);
 const sideLines=()=>(Array.isArray(st.sides)?st.sides:[]).map(r=>{const s=SIDES.find(x=>x.id===r.id),z=s&&szOf(s).find(x=>x[0]===r.s);return s&&z&&r.q>0?{n:`${s.n} (${z[1]}${r.sc&&s.g!=="Sides & sweets"?` · sauce ${r.sc}`:""})`,p:z[2],q:r.q}:null}).filter(Boolean);
