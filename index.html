@@ -206,7 +206,7 @@ footer{max-width:1240px;margin:0 auto;padding-bottom:40px;font-size:14px;color:v
 const REVEL_EMAIL="admin@eatrevelkitchen.com";
 /* quote requests (and tax-exempt certificates) go to Revel's Carly workflow: it saves the certificate to Drive and emails admin@, Angelica and Simon */
 const QUOTE_HOOK="https://carlyassistant.com/webhooks/workflow/eTCokdp5ruJsUJKivSklMl9lnHukdDqk27ea39h128Q";
-function postHook(url,fields){const f=document.createElement("form");f.method="POST";f.action=url;f.target="_blank";for(const [k,v] of Object.entries(fields)){const i=document.createElement("input");i.type="hidden";i.name=k;i.value=v==null?"":String(v);f.appendChild(i)}document.body.appendChild(f);f.submit();f.remove()}
+function postHook(url,fields){return fetch(url,{method:"POST",mode:"no-cors",body:new URLSearchParams(Object.entries(fields).map(([k,v])=>[k,v==null?"":String(v)]))})}
 let certData="",certName="";
 /* ===== PRICING (sample per-person prices: set your real catering prices here) ===== */
 /* package price for each bar by size (Small / Medium / Large): placeholders, set your real prices */
@@ -633,10 +633,11 @@ $("#ev").addEventListener("submit",e=>{
  if(v("#e-notes"))L.push("","Notes: "+v("#e-notes"));
  const txt=L.join("\n"),sub=encodeURIComponent(`Catering quote: ${v("#e-org")||v("#e-name")} · ${st.hc} guests`);
  const tx=$("#e-tax").checked;
- postHook(QUOTE_HOOK,{name:v("#e-name"),org:v("#e-org"),email:v("#e-email"),phone:v("#e-phone"),quote:txt,tax:tx?"1":"",taxid:tx?v("#e-taxid"):"",certname:tx?certName:"",cert:tx?certData:""});
- $("#out").innerHTML=`<div class="done"><b>Your quote request was sent to Revel</b><span>We'll reply with a final quote and a Toast invoice${tx?", and your tax-exempt certificate came through with it":""}. A confirmation tab may open; you can close it. If it showed an error, copy the request below and email it to ${REVEL_EMAIL}.</span><textarea id="qt" readonly aria-label="Quote request text">${esc(txt)}</textarea><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn bl" type="button" id="cp">Copy request</button><a class="btn pk" style="display:inline-flex;align-items:center;text-decoration:none" href="mailto:${REVEL_EMAIL}?subject=${sub}&body=${encodeURIComponent(txt)}">Open in email</a></div><span>Email: <b>${REVEL_EMAIL}</b></span></div>`;
+ const btn=$("#ev").querySelector('button[type=submit]');btn.disabled=true;m.textContent="Sending your request…";
+ const show=ok=>{btn.disabled=false;m.textContent="";$("#out").innerHTML=ok?`<div class="done"><b>Your quote request was sent to Revel</b><span>We'll reply with a final quote and a Toast invoice${tx?", and your tax-exempt certificate came through with it":""}. Keep a copy below for your records.</span><textarea id="qt" readonly aria-label="Quote request text">${esc(txt)}</textarea><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn bl" type="button" id="cp">Copy request</button><a class="btn pk" style="display:inline-flex;align-items:center;text-decoration:none" href="mailto:${REVEL_EMAIL}?subject=${sub}&body=${encodeURIComponent(txt)}">Open in email</a></div><span>Email: <b>${REVEL_EMAIL}</b></span></div>`:`<div class="done"><b>We couldn't send your request</b><span>Please check your internet connection and try again, or copy the request below and email it to ${REVEL_EMAIL}.</span><textarea id="qt" readonly aria-label="Quote request text">${esc(txt)}</textarea><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn bl" type="button" id="cp">Copy request</button><a class="btn pk" style="display:inline-flex;align-items:center;text-decoration:none" href="mailto:${REVEL_EMAIL}?subject=${sub}&body=${encodeURIComponent(txt)}">Open in email</a></div><span>Email: <b>${REVEL_EMAIL}</b></span></div>`;
  $("#cp").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(txt);$("#cp").textContent="Copied"}catch(err){$("#qt").select();$("#cp").textContent="Selected, press copy"}});
- $("#out").scrollIntoView({block:"nearest",behavior:"smooth"});
+ $("#out").scrollIntoView({block:"nearest",behavior:"smooth"});};
+ postHook(QUOTE_HOOK,{name:v("#e-name"),org:v("#e-org"),email:v("#e-email"),phone:v("#e-phone"),quote:txt,tax:tx?"1":"",taxid:tx?v("#e-taxid"):"",certname:tx?certName:"",cert:tx?certData:""}).then(()=>show(true),()=>show(false));
 });
 
 syncOn();if(!st.inst.some(i=>i.k===st.tab))st.tab=(st.inst[0]||{}).k;useActive();renderBars();renderOpts();renderSides();renderAlc();syncAlc();renderDrinks();draw();
